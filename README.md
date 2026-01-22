@@ -1,93 +1,230 @@
-# ui_test_playwright
+# auto_ui_test_playwright 项目文档
 
+## 项目概述
 
+基于 Playwright 的 UI 测试框架，采用 Page Object Model (POM) 设计模式，同时支持 Excel 表格的数据驱动。
 
-## Getting started
+## 项目特性
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- **多业务线支持**: 支持运维平台、管理端、人端、店端（H5）等web业务线的测试
+- **POM 设计模式**: 页面对象管理
+- **Excel 驱动测试**: 通过 Excel 表格编排用例
+- **环境配置管理**: 支持不同环境（uat/prod）的配置切换
+- **Allure 报告**: 生成测试报告
+- **企业微信通知**: 测试结果推送至企业微信群
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## 项目结构
 
 ```
-cd existing_repo
-git remote add origin http://192.168.1.137/M020440/ui_test_playwright.git
-git branch -M main
-git push -uf origin main
+auto_ui_test_playwright/
+├── cases/                 # 测试用例
+│   ├── conftest.py        # pytest中的 fixture 定义
+│   ├── test_with_excel.py # Excel 驱动测试
+│   └── test_with_pom.py   # POM 模式测试
+├── config/               # 配置文件
+│   ├── __init__.py
+│   ├── constants.py      # 常量定义
+│   ├── logging_config.py # 日志配置
+│   └── settings.py       # 环境配置
+├── datas/                # 数据文件
+│   └── env_data/         # 环境数据
+│       └── uat_env_data.yaml
+├── debug/                # 调试工具
+├── driver/               # 驱动层
+│   ├── base_page.py      # 基础页面类
+│   ├── asserts.py        # 断言类
+│   ├── gen_test_dynamic.py # 动态测试执行
+│   └── page_manager.py   # 页面管理器
+├── dto/                  # 数据传输对象
+├── page_objects/         # 页面对象
+│   ├── 人端/             # 人端页面
+│   │   └── 登录模块/
+│   │       └── 人端登录页.py
+│   └── 店端/             # 店端页面
+│       ├── 主菜单/
+│       │   └── 主页.py
+│       └── 登录模块/
+│           └── 店端登录页.py
+├── utils/                # 工具类
+│   ├── codegen_to_excel.py # 代码生成 Excel 工具
+│   ├── common_utils.py    # 通用工具
+│   ├── decorators.py      # 装饰器
+│   ├── excel_utils.py     # Excel 工具
+│   ├── playwright_utils.py # Playwright 工具
+│   └── wework_msg_robot.py # 企业微信机器人
+├── output/               # 输出目录（测试报告、日志等）
+├── pytest_hook/          # 统计测试结果
+├── conftest.py           # 根目录的conftest.py，定义了一些 pytest 钩子
+├── debug_show_report.py  # 调试时，查看报告用
+├── main.py               # 项目入口文件，调试时：注意将 robot.send() 注释调，才不会推送消息
+├── pytest.ini            # pytest的配置文件，目前设定了案例发现规则，以及环境参数 --env=uat 
+└── run_test_docker.sh    # jenkins构建job时，会执行的脚本
 ```
 
-## Integrate with your tools
 
-- [ ] [Set up project integrations](http://192.168.1.137/M020440/ui_test_playwright/-/settings/integrations)
+## 环境配置
 
-## Collaborate with your team
+### 依赖安装
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+```bash
+pip install -r requirements.txt
+# 安装好环境后，还需执行playwright install安装内置浏览器，才能在本地调试：
+playwright install
+```
 
-## Test and Deploy
 
-Use the built-in continuous integration in GitLab.
+### 环境变量配置
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+在 datas/env_data 目录下创建环境配置文件，如 uat_env_data.yaml：
 
-***
+```yaml
+biz:
+  店端:
+    login_url: https://jz-uat.mezeron.cn/dianwu/
+    user: '17890998876'
+    pwd: Mezeron123#
+  人端:
+    login_url: https://jz-uat.mezeron.cn/empv2/index.html
+time_out: 15000
+```
+如后续要配置生产环境，可创建：
+prod_env_data.yaml
 
-# Editing this README
+使用xx_env_data.yaml 的前缀xx，来区分环境
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+建议使用 config.settings 作为统一的数据入口
 
-## Suggestions for a good README
+在yaml文件新增项时，应更新dto.config_dto.py中的字段定义
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 测试执行
 
-## Name
-Choose a self-explaining name for your project.
+### 全量运行
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```bash
+python main.py
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### 单独运行 Excel 驱动测试
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```bash
+pytest cases/test_with_excel.py -v --env=uat
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### 指定环境执行
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```bash
+# 默认执行uat环境，可在pytest.ini中修改
+--env=uat
+--env=prod
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## 代码规范
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### Page Object 编写规范
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```python
+from config import settings
+from driver.base_page import BasePage
 
-## License
-For open source projects, say how it is licensed.
+class 店端登录页(BasePage):
+    def __init__(self, page):
+        super().__init__(page)
+        self.page = page
+        self.page_url = settings.biz_info("店端").login_url
+        
+        self.用户名 = page.get_by_role("textbox", name="账号")
+        self.密码 = page.get_by_role("textbox", name="密码")
+        self.登录按钮 = page.get_by_role("button", name="登录")
+    
+    def 登录店端(self, username, password):
+        self.goto(self.page_url)
+        self.用户名.fill(username)
+        self.密码.fill(password)
+        self.登录按钮.click()
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
+### 测试用例编写规范
+
+待完善
+
+
+## Excel 驱动测试
+
+Excel 测试用例格式：
+
+| 案例标题 | 案例步骤 | 定位 | 操作 | 附加参数 | 是否截图 |
+|----------|----------|------|------|----------|----------|
+| 登录测试 | 输入用户名 | page.get_by_role("textbox", name="账号") | fill | 17890998876 | N |
+| 登录测试 | 输入密码 | page.get_by_role("textbox", name="密码") | fill | Mezeron123# | N |
+| 登录测试 | 点击登录 | page.get_by_role("button", name="登录") | click | | Y |
+
+## 工具功能
+
+### 1. Codegen 转 Excel 工具
+
+将 Playwright Codegen 生成的脚本转换为 Excel 测试用例：
+
+```python
+from utils.codegen_to_excel import CodegenToExcel
+
+tool = CodegenToExcel()
+tool.convert_file(
+    script_path="recorded_script.py",
+    output_path='test_cases.xlsx',
+    case_title="转换用例",
+    screenshot_default="Y"
+)
+```
+
+
+### 2. 企业微信通知
+
+测试完成后自动发送结果到企业微信群
+
+
+## 配置文件说明
+
+### pytest.ini
+
+环境配置在 pytest.ini 中定义，默认使用 uat 环境。
+
+### settings.py
+
+环境配置管理类，支持动态加载不同环境的配置文件。
+
+### 日志配置
+
+使用 loguru 进行日志管理，默认保存在 `output/log` 目录下。
+
+## 报告生成
+
+测试报告使用 Allure 框架生成：
+
+- 结果数据存储在 `output/reports/allure-results`
+- 报告输出到 `output/reports/allure-report`
+
+
+
+## 扩展说明
+
+### 新增页面对象
+
+1. 在 page_objects 目录下创建对应业务线和模块的页面类
+2. 继承 BasePage  类
+3. 在 PageManager 中注册新页面
+
+### 新增基础操作方法
+
+在 BasePage 类中添加新的操作方法，并确保与 Excel 驱动兼容。
+
+## 注意事项
+
+1. 定位器优先使用 Playwright 推荐的语义化定位策略，复杂元素建议用 XPATH 选择器
+2. 测试数据应从环境配置文件中读取，避免硬编码
+3. 测试用例应具有独立性，不依赖其他用例的结果
+4. 建议 使用 Allure 装饰器（注解）提高报告可读性
+5. 合理使用 fixture + yield 管理测试资源，如 前置准备 和 后置数据清理

@@ -15,9 +15,9 @@ from driver.page_manager import PageManager
 @pytest.fixture(scope="session")
 def context():
     with sync_playwright() as playwright:
-        # ws = "ws://192.168.2.203:3000"
-        # browser = playwright.chromium.connect(ws)
-        browser = playwright.chromium.launch(headless=False)
+        ws = "ws://192.168.2.203:3000"
+        browser = playwright.chromium.connect(ws)
+        # browser = playwright.chromium.launch(headless=False)
 
         # 创建一个新的无痕上下文
         context = browser.new_context()

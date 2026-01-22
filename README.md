@@ -18,7 +18,7 @@
 ```
 auto_ui_test_playwright/
 ├── cases/                 # 测试用例
-│   ├── conftest.py        # pytest中的 fixture 定义
+│   ├── conftest.py        # 按需定义 fixture，修改playwright远程/本地执行
 │   ├── test_with_excel.py # Excel 驱动测试
 │   └── test_with_pom.py   # POM 模式测试
 ├── config/               # 配置文件

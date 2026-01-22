@@ -113,7 +113,7 @@ def run():
         test_result_dict=test_results,
         report_link="http://192.168.2.203:8080/jenkins/job/ui_test/allure/#behaviors"
     )
-    robot.send()
+    # robot.send()
 
     # 结束测试
     end_time = now_timestramp()

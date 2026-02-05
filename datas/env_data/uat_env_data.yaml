@@ -1,9 +1,12 @@
-biz:
-  店端:
-    login_url: https://jz-uat.mezeron.cn/dianwu/
-    user: '17890998876'
-    pwd: Mezeron123#
+base:
+  base_url: https://jz-uat.mezeron.cn
+  time_out: 15000
+  base_pwd: Mezeron123#
 
-  人端:
-    login_url: https://jz-uat.mezeron.cn/empv2/index.html
-time_out: 15000
+店端数据:
+  login_url: ${base.base_url}/dianwu/
+  user: '17890998876'
+  pwd: ${base.base_pwd}
+
+人端数据:
+  login_url: ${base.base_url}/empv2/index.html

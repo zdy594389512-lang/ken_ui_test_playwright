@@ -9,7 +9,7 @@
 
 from playwright.sync_api import Page, Locator, expect
 
-from config import logger, settings
+from config import logger, config
 from utils.decorators import no_locator
 
 
@@ -19,7 +19,7 @@ class BasePage:
     def __init__(self, page: Page):
         self.page = page
         # 全局最大等待时间
-        self.page.set_default_timeout(settings.time_out)
+        self.page.set_default_timeout(config.env_data.base.time_out)
         # 存储所有excel定义的locator
         self.locators = {}
 

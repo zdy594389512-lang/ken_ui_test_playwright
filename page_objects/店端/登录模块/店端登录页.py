@@ -7,7 +7,7 @@
 @time: 2026-01-12 12:05
 """
 
-from config import settings
+from config import config
 from driver.base_page import BasePage
 
 
@@ -19,7 +19,7 @@ class 店端登录页(BasePage):
     def __init__(self, page):
         super().__init__(page)
         self.page = page
-        self.page_url = settings.biz_info("店端").login_url
+        self.page_url = config.env_data.店端数据.login_url
 
         # locator对象:不是实际的dom元素，而是元素查询的描述
         self.用户名 = page.get_by_role("textbox", name="账号")

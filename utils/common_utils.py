@@ -9,8 +9,9 @@
 
 import time
 from datetime import datetime
+from typing import Any
 
-import yaml
+from omegaconf import OmegaConf
 
 
 def now_time(file_name=False):
@@ -25,39 +26,7 @@ def now_timestramp():
     return datetime.now()
 
 
-def get_env_from_pytest_ini():
-    """获取环境设定"""
-    import argparse
-    import configparser
-    from pathlib import Path
-
-    # 从pytest参数解析env值
-    config_path = Path(__file__).parent.parent / "pytest.ini"
-    if not config_path.exists():
-        raise FileNotFoundError(config_path)
-
-    config = configparser.ConfigParser()
-    config.read(config_path, encoding='utf-8')
-
-    if 'pytest' in config and 'addopts' in config['pytest']:
-        addopts = config['pytest']['addopts']
-        # 将addopts转换为参数列表
-        import shlex
-        args = shlex.split(addopts)
-
-        # 创建参数解析器
-        parser = argparse.ArgumentParser()
-        parser.add_argument('--env', default='test')
-
-        # 解析参数
-        parsed_args, _ = parser.parse_known_args(args)
-        return parsed_args.env
-    else:
-        return 'test'
-
-
-def load_yaml(file_path):
-    if not file_path.exists():
-        raise FileNotFoundError(f"yaml文件不存在: {file_path}")
-    with open(file_path, 'r', encoding='utf-8') as f:
-        return yaml.safe_load(f) or {}
+def omega_load_yaml(yaml_path) -> Any:
+    if not yaml_path.exists():
+        raise FileNotFoundError(yaml_path)
+    return OmegaConf.load(str(yaml_path))

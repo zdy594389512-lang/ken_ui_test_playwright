@@ -8,7 +8,7 @@
 
 import allure
 
-from config import settings
+from config import config
 from driver.asserts import 断言
 
 
@@ -18,8 +18,8 @@ class TestDianLogin:
     @allure.step("店端登录成功")
     def test_dian_login_success(self, playwright_pages):
         # 加载数据
-        user = settings.biz_info("店端").user
-        pwd = settings.biz_info("店端").pwd
+        user = config.env_data.店端数据.user
+        pwd = config.env_data.店端数据.pwd
 
         # 开始测试
         店端登录页 = playwright_pages.店端登录页

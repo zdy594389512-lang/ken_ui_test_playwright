@@ -5,7 +5,7 @@
 @file: main.py
 @time: 2026-01-20 09:10
 """
-
+import os
 import subprocess
 import sys
 
@@ -97,10 +97,14 @@ def run():
     # 主业务
     main()
 
-    # 发报告
+    # 从环境变量NOTIFY，决定通知哪个群
+    webhook_type = os.getenv('NOTIFY', 'debug')
+
     webhook_key_debug = "ffbd3259-d459-46dc-9bf8-ab6b3f097200"
     webhook_key_test_team = "50f31171-026a-437c-b726-a1cfc83087e5"
-    webhook_key = webhook_key_debug if "debug" in sys.argv else webhook_key_test_team
+
+    # 选择webhook key
+    webhook_key = webhook_key_debug if webhook_type == 'debug' else webhook_key_test_team
     robot = WeworkMsgRobot(webhook_key)
 
     status_file_path = base_dir / 'pytest_hook' / 'status.txt'
@@ -113,7 +117,7 @@ def run():
         test_result_dict=test_results,
         report_link="http://192.168.2.203:8080/jenkins/job/ui_test/allure/#behaviors"
     )
-    # robot.send()
+    robot.send()
 
     # 结束测试
     end_time = now_timestramp()

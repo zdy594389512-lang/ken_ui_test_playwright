@@ -9,7 +9,7 @@
 import allure
 from playwright.sync_api import Page
 
-from config import logger, settings
+from config import logger, config
 from driver.base_page import BasePage
 from dto.excel_case_dto import TestStep
 from utils.playwright_utils import highlight_shot
@@ -44,7 +44,7 @@ def run_step(page: Page, step: TestStep):
                 # 等待元素稳定后再截图
                 from playwright.sync_api import expect
                 # 检查元素是否仍在DOM中
-                expect(loc).to_be_attached(timeout=settings.time_out)
+                expect(loc).to_be_attached(timeout=config.env_data.base.time_out)
                 # 截图
                 highlight_shot(loc)
 

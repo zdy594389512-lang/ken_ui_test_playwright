@@ -7,6 +7,7 @@
 @time: 2026-01-12 09:51
 """
 
+from .config import config
 from .constants import (
     base_dir,
     allure_results_dir,
@@ -15,7 +16,6 @@ from .constants import (
     case_data_dir,
 )
 from .logging_config import logger
-from .settings import settings
 
 __all__ = [
     'base_dir',
@@ -23,6 +23,6 @@ __all__ = [
     'allure_report_dir',
     'env_data_dir',
     'case_data_dir',
-    'settings',
+    'config',
     'logger'
 ]

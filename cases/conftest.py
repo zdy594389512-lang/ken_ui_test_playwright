@@ -58,6 +58,15 @@ def pytest_collection_modifyitems(config, items: List["Item"]) -> None:
         if "cases" in str(rel_path) and "excel" in str(rel_path):
             item.add_marker(allure.epic("Excel驱动的案例"))
 
+        if "cases" in str(rel_path) and "店端" in str(rel_path):
+            item.add_marker(allure.epic("店端的案例"))
+
+        if "cases" in str(rel_path) and "人端" in str(rel_path):
+            item.add_marker(allure.epic("人端的案例"))
+
+        if "cases" in str(rel_path) and "管理端" in str(rel_path):
+            item.add_marker(allure.epic("管理端的案例"))
+
     page_objects_dir = base_dir / "page_objects"
     monitor_page_object_methods(page_objects_dir)
 

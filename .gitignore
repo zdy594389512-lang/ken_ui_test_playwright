@@ -41,3 +41,6 @@ share/python-wheels/
 # Temporary files
 *.tmp
 *.temp
+
+# playwright debug results
+test-results/

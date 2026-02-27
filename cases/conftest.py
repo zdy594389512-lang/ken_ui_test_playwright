@@ -6,43 +6,128 @@
 @time: 2026-01-12 10:31
 """
 import os
+import time
+from pathlib import Path
+from typing import Dict, Any
+from typing import List
 
+import allure
 import pytest
-from playwright.sync_api import sync_playwright
 
+from config import base_dir, logger
+from config import config, playwright_videos_dir
 from driver.page_manager import PageManager
+from utils.allure_info_utils import monitor_page_object_methods
+from utils.playwright_utils import snapshot_when_failed, video_when_failed
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    """收集测试报告summary,并存入status.txt文件中，供Jenkins调用"""
+    print("pytest_terminal_summary")
+    passed_num = len([i for i in terminalreporter.stats.get('passed', []) if i.when != 'teardown'])
+    failed_num = len([i for i in terminalreporter.stats.get('failed', []) if i.when != 'teardown'])
+    error_num = len([i for i in terminalreporter.stats.get('error', []) if i.when != 'teardown'])
+    skipped_num = len([i for i in terminalreporter.stats.get('skipped', []) if i.when != 'teardown'])
+    total_num = passed_num + failed_num + error_num + skipped_num
+    test_result = '测试通过' if total_num == passed_num + skipped_num else '测试失败'
+    duration = round((time.time() - terminalreporter._sessionstarttime), 2)
+
+    directory_path = './pytest_hook/'
+    os.makedirs(os.path.dirname(directory_path), exist_ok=True)
+    file_path = os.path.join(directory_path, 'status.txt')
+
+    with open(file_path, 'w', encoding='utf-8') as f:
+        f.write(f'TEST_TOTAL={total_num}\n')
+        f.write(f'TEST_PASSED={passed_num}\n')
+        f.write(f'TEST_FAILED={failed_num}\n')
+        f.write(f'TEST_ERROR={error_num}\n')
+        f.write(f'TEST_SKIPPED={skipped_num}\n')
+        f.write(f'TEST_DURATION={duration}\n')
+        f.write(f'TEST_RESULT={test_result}\n')
+
+
+def pytest_collection_modifyitems(config, items: List["Item"]) -> None:
+    # 打epic
+    for idx, item in enumerate(items, 1):
+        test_file = Path(item.fspath)
+        try:
+            rel_path = test_file.relative_to(base_dir)
+        except ValueError:
+            rel_path = test_file
+
+        if "cases" in str(rel_path) and "excel" in str(rel_path):
+            item.add_marker(allure.epic("Excel驱动的案例"))
+
+    page_objects_dir = base_dir / "page_objects"
+    monitor_page_object_methods(page_objects_dir)
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    if call.when == "call" and rep.failed:
+        try:
+            if 'pages_manager' in item.funcargs:
+                pages = item.funcargs['pages_manager']
+                page = pages.page
+            elif 'page' in item.funcargs:
+                page = item.funcargs['page']
+            else:
+                logger.error(f"没有 pages_manager 和 page : 【{item.nodeid}】")
+                return
+            # 截图
+            if page is not None:
+                snapshot_when_failed(page, failed_info=f"用例失败截图: {item.nodeid}")
+            # 录屏
+            if page.video is not None:
+                video_when_failed(page, failed_info=f"用例失败录屏: {item.nodeid}")
+        except Exception as e:
+            logger.error(f"Allure附件操作失败 {item.nodeid}: {e}")
 
 
 @pytest.fixture(scope="session")
-def context():
-    with sync_playwright() as playwright:
-        # 默认本地运行，环境变量RUN_MODE=remote时连接远程浏览器
-        run_mode = os.getenv('RUN_MODE', 'local')
-        if run_mode == 'local':
-            browser = playwright.chromium.launch(headless=False)
-        else:
-            ws = "ws://192.168.2.203:3000"
-            browser = playwright.chromium.connect(ws)
+def browser_type_launch_args():
+    run_mode = os.getenv("RUN_MODE", "local")
+    if run_mode == "remote":
+        servers = config.env_data.base.playwright_ws
+        if not servers:
+            raise ValueError("未在yaml配置 playwright_ws 列表")
 
-        # 创建一个新的无痕上下文
-        context = browser.new_context()
-        context.grant_permissions(
-            ['clipboard-read', 'clipboard-write', 'microphone'])
-        yield context
-        browser.close()
+        worker_id = os.getenv("PYTEST_XDIST_WORKER", "gw0")
+        index = int(worker_id.replace("gw", "")) % len(servers)
+        ws_endpoint = servers[index]
+        logger.info(f"Worker {worker_id} 使用 Playwright Server: {ws_endpoint}")
+        return {"ws_endpoint": ws_endpoint}
+    else:
+        return {"headless": False}
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args: Dict[str, Any]) -> Dict[str, Any]:
+    os.makedirs(playwright_videos_dir, exist_ok=True)
+    return {
+        **browser_context_args,
+        "viewport": {"width": 1920, "height": 1080},
+        "locale": "zh-CN",
+        "timezone_id": "Asia/Shanghai",
+        "permissions": ["clipboard-read", "clipboard-write", "microphone"],
+        "record_video_dir": str(playwright_videos_dir),
+        "record_video_size": {"width": 1920, "height": 1080},
+    }
+
+
+@pytest.fixture(scope="session")
+def browser(playwright, browser_type, browser_type_launch_args):
+    if "ws_endpoint" in browser_type_launch_args:
+        logger.info("使用 connect 连接远程浏览器")
+        return browser_type.connect(browser_type_launch_args["ws_endpoint"])
+    else:
+        logger.info("ws_endpoint 无效或未设置，使用 launch 启动本地浏览器")
+        return browser_type.launch(**browser_type_launch_args)
 
 
 @pytest.fixture
-def playwright_pages(context):
-    # POM案例用这个方便
-    new_page = context.new_page()
-    yield PageManager(new_page)
-    new_page.close()
-
-
-@pytest.fixture
-def page(context):
-    # 给excel的案例用
-    new_page = context.new_page()
-    yield new_page
-    new_page.close()
+def pages_manager(page) -> PageManager:
+    # POM模式专用：面对象管理器
+    yield PageManager(page)

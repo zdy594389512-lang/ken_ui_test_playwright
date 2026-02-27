@@ -14,6 +14,7 @@ from .constants import (
     allure_report_dir,
     env_data_dir,
     case_data_dir,
+    playwright_videos_dir,
 )
 from .logging_config import logger
 
@@ -21,6 +22,7 @@ __all__ = [
     'base_dir',
     'allure_results_dir',
     'allure_report_dir',
+    'playwright_videos_dir',
     'env_data_dir',
     'case_data_dir',
     'config',

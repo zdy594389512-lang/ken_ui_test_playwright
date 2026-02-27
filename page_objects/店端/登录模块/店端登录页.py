@@ -27,10 +27,27 @@ class 店端登录页(BasePage):
         self.同意隐私 = page.locator("label").filter(has_text="已阅读并同意").locator("span").nth(1)
         self.登录按钮 = page.get_by_role("button", name="登录")
 
+
+    def 输入用户名(self, username):
+        """输入用户名"""
+        self.用户名.fill(username)
+
+    def 输入密码(self, password):
+        """输入密码"""
+        self.密码.fill(password)
+
+    def 选择同意隐私协议(self):
+        """选择同意隐私协议"""
+        self.同意隐私.check()
+
+    def 点击登录按钮(self):
+        """点击登录按钮"""
+        self.登录按钮.click()
+
     def 登录店端(self, username, password):
         """登录"""
         self.goto(self.page_url)
-        self.用户名.fill(username)
-        self.密码.fill(password)
-        self.同意隐私.check()
-        self.登录按钮.click()
+        self.输入用户名(username)
+        self.输入密码(password)
+        self.选择同意隐私协议()
+        self.点击登录按钮()

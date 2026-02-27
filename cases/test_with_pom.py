@@ -12,25 +12,26 @@ from config import config
 from driver.asserts import 断言
 
 
-@allure.feature("店端登录")
+@allure.feature("店端的登录模块")
 class TestDianLogin:
 
-    @allure.step("店端登录成功")
-    def test_dian_login_success(self, playwright_pages):
+    @allure.title("用例标题:店端登录成功")
+    def test_dian_login_success(self, pages_manager):
         # 加载数据
         user = config.env_data.店端数据.user
         pwd = config.env_data.店端数据.pwd
 
         # 开始测试
-        店端登录页 = playwright_pages.店端登录页
+        店端登录页 = pages_manager.店端登录页
         店端登录页.登录店端(user, pwd)
 
-        店端主页 = playwright_pages.店端主页
+        店端主页 = pages_manager.店端主页
         # 断言
         断言.元素可见(店端主页.总览菜单)
-        断言.元素包含文本(店端主页.营业概况文字, "营业概况")
+        断言.元素包含文本(店端主页.营业概况文字, "营业概况1")
 
-    def test_dian_login_fail(self, playwright_pages):
-        店端登录页 = playwright_pages.店端登录页
+    @allure.title("用例标题:输入空用户名密码，店端登录失败")
+    def test_dian_login_fail(self, pages_manager):
+        店端登录页 = pages_manager.店端登录页
         店端登录页.登录店端("", "")
         断言.元素可见(店端登录页.登录失败提示)

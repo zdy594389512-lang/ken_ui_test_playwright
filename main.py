@@ -80,8 +80,9 @@ def _generate_allure_report(allure_results_dir, allure_report_dir):
 
 def main():
     logger.info("=" * 20 + " 开始测试 " + "=" * 20)
+    worker_num = 4 if os.getenv("RUN_MODE", "local") == "local" else 2
     pytest_args = [
-        "--alluredir", str(allure_results_dir),
+        f"-n={str(worker_num)}"
     ]
     exit_code = _run_pytest(pytest_args)
 

@@ -88,7 +88,6 @@ class pc_main_page(BasePage):
         page.get_by_role("combobox", name="产品品牌").click()
         page.get_by_role("option", name="法尔曼").click()
         page.get_by_role("button", name="查询").click()
-        page.get_by_role("button", name="查询").click()
 
         # 点进产品明细页面
         page.get_by_text("测试产品").click()

@@ -53,8 +53,8 @@ class pc_main_page(BasePage):
 
         # page.locator("div:nth-child(2) > .el-form-item__content > .el-select > .el-select__wrapper > .el-select__selection > div:nth-child(2)").first.click()
         # page.get_by_text("默认销售岗").click()
-        page.get_by_role("combobox", name="销售开始时间").click()
-        page.get_by_role("gridcell", name="18").locator("span").click()
+        # page.get_by_role("combobox", name="销售开始时间").click()
+        # page.get_by_role("gridcell", name="18").locator("span").click()
         page.get_by_role("combobox", name="销售结束时间").click()
         page.get_by_role("gridcell", name="30").locator("span").click()
         page.get_by_role("combobox", name="合作商家").click()

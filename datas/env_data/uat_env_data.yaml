@@ -13,3 +13,8 @@ base:
 
 人端数据:
   login_url: ${base.base_url}/empv2/index.html
+
+SAAS_PC_LOGIN:
+    login_url: ${base.base_url}/manage/#/login
+    user: 'MZYGLY01'
+    pwd: ${base.base_pwd}

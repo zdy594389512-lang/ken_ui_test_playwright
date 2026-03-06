@@ -5,41 +5,13 @@
 @file: customer_flow.py
 @time: 2026-03-04
 """
-from typing import Dict, Any, List
+from typing import Dict, Any
 
-from pydantic import BaseModel
-
+from dto.管理端.custom_dto import CreateCustomerResult, EditCustomerResult, SearchCustomerResult
 from page_objects.管理端.主菜单.管理端主页 import 管理端主页
 from page_objects.管理端.客户模块.客户列表页 import 客户列表页
 from page_objects.管理端.客户模块.编辑客户页 import 编辑客户页
 from page_objects.管理端.登录模块.管理端登录页 import 管理端登录页
-
-
-class CreateCustomerResult(BaseModel):
-    """新增客户结果"""
-    success: bool
-    message: str
-    customer_name: str
-    customer_phone: str
-
-
-class EditCustomerResult(BaseModel):
-    """编辑客户结果"""
-    success: bool
-    message: str
-    old_name: str
-    new_name: str
-    new_phone: str
-
-
-class SearchCustomerResult(BaseModel):
-    """查询客户结果"""
-    success: bool
-    message: str
-    customer_list: List[Dict[str, str]]
-    customer_count: int
-    search_conditions: Dict[str, Any]
-    # last_page_number: int
 
 
 class CustomerFlow:

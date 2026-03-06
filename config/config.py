@@ -8,7 +8,7 @@
 """
 import os
 
-from .constants import env_data_dir
+from .constants import env_data_dir, case_data_dir
 from utils.common_utils import omega_load_yaml
 
 
@@ -39,7 +39,11 @@ class Config:
         # 按环境，读取业务数据
         self.env_data = omega_load_yaml(env_data_dir / f"{env}_env_data.yaml")
 
-        # 其他需要的yaml数据，可以继续读写下去...
+        # 管理端的测试数据
+        self.test_data_manage = omega_load_yaml(case_data_dir / f"{env}_test_data_manage.yaml")
+
+        # 人端的测试数据
+        self.test_data_emp = omega_load_yaml(case_data_dir / f"{env}_test_data_emp.yaml")
 
 
 config = Config()

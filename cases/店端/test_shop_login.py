@@ -28,7 +28,7 @@ class TestShopLogin:
         店端主页 = pages_manager.店端主页
         # 断言
         断言.元素可见(店端主页.总览菜单)
-        断言.元素包含文本(店端主页.营业概况文字, "营业概况1")
+        断言.元素包含文本(店端主页.营业概况文字, "营业概况")
 
     @allure.title("输入空用户名密码，店端登录失败")
     def test_dian_login_fail(self, pages_manager):

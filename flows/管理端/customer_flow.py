@@ -9,9 +9,11 @@ from typing import Dict, Any
 
 import allure
 
+from config import logger
 from dto_and_enum.管理端.custom_dto import CreateCustomerResult, EditCustomerResult, SearchCustomerResult
 from page_objects.管理端.客户模块.客户列表页 import 客户列表页
 from page_objects.管理端.客户模块.编辑客户页 import 编辑客户页
+from utils.common_utils import now_time
 
 
 class CustomerFlow:
@@ -68,6 +70,8 @@ class CustomerFlow:
             # 保存
             self.edit_customer_page.点击保存()
 
+            self.edit_customer_page.等待页面稳定()
+
             return CreateCustomerResult(
                 success=True,
                 message="客户新增成功",
@@ -91,29 +95,38 @@ class CustomerFlow:
         :return: EditCustomerResult
         """
         try:
-            # 点击编辑按钮
-            self.customer_list_page.点击编辑客户(customer_name)
+            edit_info["新备注"] = edit_info["新备注"] + " - " + now_time()
+
+            # 点击客户列表中，第1行的编辑按钮
+            self.customer_list_page.点击编辑按钮(0)
 
             # 修改姓名
             if "新姓名" in edit_info:
                 self.edit_customer_page.姓名输入.fill(edit_info["新姓名"])
+                self.edit_customer_page.等待页面稳定()
+                logger.info(f"修改了客户姓名为: {edit_info['新姓名']}")
 
             # 修改手机号
             if "新手机号" in edit_info:
                 self.edit_customer_page.手机号输入.fill(edit_info["新手机号"])
+                self.edit_customer_page.等待页面稳定()
+                logger.info(f"修改了客户手机号为: {edit_info['新手机号']}")
 
             # 修改备注
             if "新备注" in edit_info:
                 self.edit_customer_page.填写备注(edit_info["新备注"])
+                self.edit_customer_page.等待页面稳定()
+                logger.info(f"修改了客户备注为: {edit_info['新备注']}")
 
             # 保存
             self.edit_customer_page.点击保存()
+            self.edit_customer_page.等待页面稳定()
 
             return EditCustomerResult(
                 success=True,
                 message="客户编辑成功",
                 old_name=customer_name,
-                new_name=edit_info.get("新姓名", customer_name),
+                new_name=edit_info.get("新姓名"),
                 new_phone=edit_info.get("新手机号", "")
             )
         except Exception as e:

@@ -15,7 +15,6 @@ from config import config, logger
 
 @allure.feature("管理端 - 客户管理")
 @allure.story("客户删除")
-@pytest.mark.p1
 class TestDeleteCustomer:
 
     @pytest.fixture(autouse=True)

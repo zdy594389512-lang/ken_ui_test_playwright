@@ -10,10 +10,11 @@ import subprocess
 import sys
 
 import pytest
+import shutil
 from loguru import logger
 from pytest import ExitCode
 
-from config import allure_report_dir, allure_results_dir, base_dir
+from config import allure_report_dir, allure_results_dir, base_dir, playwright_videos_dir
 from utils.common_utils import now_timestramp, now_time
 from utils.wework_msg_robot import WeworkMsgRobot, read_test_status_from_file
 
@@ -78,6 +79,17 @@ def _generate_allure_report(allure_results_dir, allure_report_dir):
         return False
 
 
+def _cleanup_videos_dir():
+    """清理录屏文件夹"""
+    try:
+        if playwright_videos_dir.exists():
+            shutil.rmtree(playwright_videos_dir)
+        else:
+            logger.info(f"录屏文件夹不存在，无需清理: {playwright_videos_dir}")
+    except Exception as e:
+        logger.warning(f"⚠️ 删除录屏文件夹时出错: {e}")
+
+
 def main():
     logger.info("=" * 20 + " 开始测试 " + "=" * 20)
     worker_num = 4 if os.getenv("RUN_MODE", "local") == "local" else 2
@@ -123,6 +135,9 @@ def run():
     # 结束测试
     end_time = now_timestramp()
     logger.info("脚本运行时间：{}".format(end_time - start_time))
+
+    # 删除录屏文件夹
+    _cleanup_videos_dir()
 
 
 if __name__ == "__main__":

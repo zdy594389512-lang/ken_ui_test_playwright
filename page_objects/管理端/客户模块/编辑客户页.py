@@ -136,7 +136,6 @@ class 编辑客户页(BasePage):
     def 填写备注(self, 备注):
         """填写备注"""
         self.备注输入.fill(备注)
-        self.page.wait_for_load_state("networkidle")
 
     def 点击保存(self):
         """点击保存按钮"""

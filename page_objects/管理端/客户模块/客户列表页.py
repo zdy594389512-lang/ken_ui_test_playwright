@@ -99,6 +99,20 @@ class 客户列表页(BasePage):
         delete_btn.click()
         self.page.wait_for_load_state("networkidle")
 
+    def 点击编辑按钮(self, row_index: int = 0):
+        """
+        点击指定行的编辑按钮
+        :param row_index: 行索引，默认第一行
+        """
+        logger.info(f"点击第 {row_index + 1} 行的编辑按钮")
+
+        # 获取指定行的编辑按钮
+        edite_button = self.page.locator("tbody tr").nth(row_index).locator("td").nth(-1).locator("text=编辑")
+
+        edite_button.click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+
     def 点击删除按钮(self, row_index: int = 0):
         """
         点击指定行的删除按钮

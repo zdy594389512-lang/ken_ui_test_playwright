@@ -9,7 +9,6 @@ import allure
 import pytest
 
 from config import config, logger
-from flows.管理端.customer_flow import CustomerFlow
 
 
 @allure.feature("管理端 - 客户管理")
@@ -17,18 +16,9 @@ from flows.管理端.customer_flow import CustomerFlow
 class TestCustomerSearch:
 
     @pytest.fixture(autouse=True)
-    def setup_flow(self, pages_manager):
-        """初始化流程，登录并进入客户模块"""
-        self.flow = CustomerFlow(pages_manager.page)
-
-        with allure.step("登录管理端"):
-            self.flow.login(
-                config.env_data.管理端数据.user,
-                config.env_data.管理端数据.pwd
-            )
-
-        with allure.step("进入客户模块"):
-            self.flow.enter_customer_module()
+    def setup_flow(self, customer_flow_fixture):
+        """使用customer_flow_fixture，自动完成登录和进入客户模块"""
+        self.flow = customer_flow_fixture
 
     @allure.title("关键字查询 - {keyword}")
     @pytest.mark.parametrize("keyword", [
@@ -215,7 +205,8 @@ class TestCustomerSearch:
             # 获取重置后的末页数
             get_last_page_number_result = self.flow.get_last_page_number()
             total_count = get_last_page_number_result["last_page_number"]
-            assert get_last_page_number_result["success"], f"获取末页数失败: {get_last_page_number_result.get('message', '')}"
+            assert get_last_page_number_result[
+                "success"], f"获取末页数失败: {get_last_page_number_result.get('message', '')}"
 
             # 断言: 重置后应该显示更多或相等数量的客户（业务断言）
             assert total_count >= filtered_count, (

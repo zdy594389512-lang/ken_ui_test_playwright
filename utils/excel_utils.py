@@ -11,7 +11,7 @@ from typing import List
 
 import pandas as pd
 
-from dto.excel_case_dto import TestCase, TestStep, TestPlan
+from dto_and_enum.excel_case_dto import TestCase, TestStep, TestPlan
 
 group_by_column_name = '案例标题'
 

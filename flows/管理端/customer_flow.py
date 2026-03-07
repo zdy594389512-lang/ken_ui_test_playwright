@@ -7,11 +7,11 @@
 """
 from typing import Dict, Any
 
-from dto.管理端.custom_dto import CreateCustomerResult, EditCustomerResult, SearchCustomerResult
-from page_objects.管理端.主菜单.管理端主页 import 管理端主页
+import allure
+
+from dto_and_enum.管理端.custom_dto import CreateCustomerResult, EditCustomerResult, SearchCustomerResult
 from page_objects.管理端.客户模块.客户列表页 import 客户列表页
 from page_objects.管理端.客户模块.编辑客户页 import 编辑客户页
-from page_objects.管理端.登录模块.管理端登录页 import 管理端登录页
 
 
 class CustomerFlow:
@@ -19,46 +19,8 @@ class CustomerFlow:
 
     def __init__(self, page):
         self.page = page
-        self.login_page = 管理端登录页(page)
-        self.home_page = 管理端主页(page)
         self.customer_list_page = 客户列表页(page)
         self.edit_customer_page = 编辑客户页(page)
-
-    def login(self, username: str, password: str) -> Dict[str, Any]:
-        """
-        登录管理端
-        :return: dict, 包含 success 和 message 字段
-        """
-        try:
-            self.login_page.登录管理端(username, password)
-            is_on_home = self.home_page.验证在主页()
-            return {
-                "success": is_on_home,
-                "message": "登录成功" if is_on_home else "登录后未在主页"
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "message": f"登录失败: {str(e)}"
-            }
-
-    def enter_customer_module(self) -> Dict[str, Any]:
-        """
-        进入客户模块
-        :return: dict, 包含 success 和 message 字段
-        """
-        try:
-            self.home_page.点击客户菜单()
-            is_on_list = self.customer_list_page.验证在客户列表页()
-            return {
-                "success": is_on_list,
-                "message": "进入客户模块成功" if is_on_list else "未在客户列表页"
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "message": f"进入客户模块失败: {str(e)}"
-            }
 
     def create_customer(self, customer_info: Dict[str, Any]) -> CreateCustomerResult:
         """
@@ -77,6 +39,10 @@ class CustomerFlow:
                 customer_info["生日"],
                 customer_info["来源"]
             )
+
+            # 选择门店
+            if "门店" in customer_info:
+                self.edit_customer_page.选择门店(customer_info["门店"])
 
             # 选择性别
             if "性别" in customer_info:
@@ -109,6 +75,7 @@ class CustomerFlow:
                 customer_phone=customer_info["手机号"]
             )
         except Exception as e:
+            # raise AssertionError(f"客户新增失败-操作异常: {e}") from e
             return CreateCustomerResult(
                 success=False,
                 message=f"客户新增失败：{str(e)}",
@@ -177,8 +144,8 @@ class CustomerFlow:
             if "客户状态" in search_conditions:
                 self.customer_list_page.选择客户状态(search_conditions["客户状态"])
 
-            # 点击查询 -- 管理端不需要点查询都可以发起查询 --注释260305
-            # self.customer_list_page.点击查询()
+            # 点击查询
+            self.customer_list_page.点击查询()
 
             # 获取查询结果
             customer_list = self.customer_list_page.获取客户列表数据()
@@ -201,6 +168,72 @@ class CustomerFlow:
                 search_conditions=search_conditions,
                 last_page_number=0
             )
+
+    def delete_customer(self, keyword: str) -> Dict[str, Any]:
+        """
+        删除客户
+        :param keyword: 搜索关键字（手机号或姓名）
+        :return: dict, 包含 success、message 字段
+        """
+        try:
+            with allure.step(f"搜索客户: {keyword}"):
+                # 搜索客户
+                search_result = self.search_customer({"关键字": keyword})
+                if not search_result.success:
+                    return {
+                        "success": False,
+                        "message": f"搜索客户失败: {search_result.message}"
+                    }
+
+                # 检查是否有匹配的客户
+                if search_result.customer_count == 0:
+                    return {
+                        "success": False,
+                        "message": f"未找到关键字 '{keyword}' 的客户"
+                    }
+
+                # 获取第一条记录的客户信息
+                target_customer = search_result.customer_list[0]
+                customer_name = target_customer.get("姓名", "")
+                customer_phone = target_customer.get("电话", "")
+
+                allure.attach(
+                    f"客户姓名: {customer_name}\n"
+                    f"客户电话: {customer_phone}",
+                    "待删除客户信息"
+                )
+
+            with allure.step("点击删除按钮"):
+                # 点击第一条记录的删除按钮
+                self.customer_list_page.点击删除按钮(0)
+
+            with allure.step("确认删除"):
+                # 确认删除对话框
+                self.customer_list_page.确认删除对话框()
+
+            with allure.step("验证删除成功"):
+                # 再次搜索验证是否已删除
+                search_result = self.search_customer({"关键字": keyword})
+                if search_result.customer_count > 0:
+                    return {
+                        "success": False,
+                        "message": f"删除后仍能搜索到客户，删除可能失败"
+                    }
+
+                return {
+                    "success": True,
+                    "message": f"客户 '{customer_name}' 删除成功",
+                    "deleted_customer": {
+                        "姓名": customer_name,
+                        "电话": customer_phone
+                    }
+                }
+
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"删除客户失败: {str(e)}"
+            }
 
     def reset_search(self) -> Dict[str, Any]:
         """重置查询条件"""

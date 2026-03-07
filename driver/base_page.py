@@ -10,6 +10,7 @@
 from playwright.sync_api import Page, Locator, expect
 
 from config import logger, config
+from driver.page_components.管理端页面组件.manager_common_components import ManagerCommonComponents
 from utils.decorators import no_locator
 
 
@@ -22,6 +23,8 @@ class BasePage:
         self.page.set_default_timeout(config.env_data.base.time_out)
         # 存储所有excel定义的locator
         self.locators = {}
+        # 管理端——页面通用组件
+        self.manager_common_components = ManagerCommonComponents(self.page)
 
     @no_locator
     def goto(self, url):
@@ -83,7 +86,6 @@ class BasePage:
             logger.error(f"执行关键字方法失败:【 {str(method)}】")
             raise
 
-
     def _等待网络加载完成(self, state="networkidle"):
         """
         等待页面网络资源加载完成
@@ -112,7 +114,7 @@ class BasePage:
                 logger.error(f"警告: 等待 {loc} 消失超时，继续执行...")
                 continue
 
-    def 等待页面稳定(self,state="networkidle"):
+    def 等待页面稳定(self, state="networkidle"):
         """
         等待页面完全稳定（UI动画完成 + 网络加载完成）
         :param timeout: 超时时间(毫秒)

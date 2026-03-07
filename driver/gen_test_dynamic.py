@@ -11,7 +11,7 @@ from playwright.sync_api import Page
 
 from config import logger, config
 from driver.base_page import BasePage
-from dto.excel_case_dto import TestStep
+from dto_and_enum.excel_case_dto import TestStep
 from utils.playwright_utils import highlight_shot
 
 

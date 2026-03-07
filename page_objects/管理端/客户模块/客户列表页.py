@@ -76,13 +76,13 @@ class 客户列表页(BasePage):
     def 选择客户状态(self, status):
         """选择客户状态"""
         self.客户状态下拉.click()
-        self.page.get_by_role("option", name=status).click()
+        self.manager_common_components.管理端_下拉列表待选择组件(status)
         self.等待页面稳定()
 
     def 选择会员级别(self, level):
         """选择会员级别"""
         self.会员级别下拉.click()
-        self.page.get_by_role("option", name=level).click()
+        self.manager_common_components.管理端_下拉列表待选择组件(level)
         self.等待页面稳定()
 
     def 点击编辑客户(self, customer_name):
@@ -98,6 +98,38 @@ class 客户列表页(BasePage):
         delete_btn = customer_row.get_by_role("button", name="删除")
         delete_btn.click()
         self.page.wait_for_load_state("networkidle")
+
+    def 点击删除按钮(self, row_index: int = 0):
+        """
+        点击指定行的删除按钮
+        :param row_index: 行索引，默认第一行
+        """
+        logger.info(f"点击第 {row_index + 1} 行的删除按钮")
+
+        # 获取指定行的删除按钮
+        delete_button = self.page.locator("tbody tr").nth(row_index).locator("td").nth(-1).locator("text=删除")
+
+        delete_button.click()
+
+        # 等待确认对话框出现
+        self.page.wait_for_selector(".el-dialog, .el-message-box", timeout=5000)
+
+    def 确认删除对话框(self):
+        """在删除确认对话框中点击确定"""
+        logger.info("确认删除对话框")
+
+        # 等待对话框出现
+        dialog = self.page.locator(".el-message-box, .el-dialog").filter(has_text="确定")
+
+        # 点击确定按钮
+        confirm_button = self.page.get_by_role("button", name="确定")
+        confirm_button.click()
+
+        # 等待对话框消失
+        self.page.wait_for_timeout(1000)
+
+        # 等待页面稳定
+        self.等待页面稳定()
 
     def 获取客户列表数据(self) -> List[Dict[str, str]]:
         """获取客户列表数据"""

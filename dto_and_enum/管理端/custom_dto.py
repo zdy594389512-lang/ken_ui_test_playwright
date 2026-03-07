@@ -33,4 +33,3 @@ class SearchCustomerResult(BaseModel):
     customer_list: List[Dict[str, str]]
     customer_count: int
     search_conditions: Dict[str, Any]
-    # last_page_number: int

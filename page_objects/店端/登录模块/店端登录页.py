@@ -27,6 +27,13 @@ class 店端登录页(BasePage):
         self.同意隐私 = page.locator("label").filter(has_text="已阅读并同意").locator("span").nth(1)
         self.登录按钮 = page.get_by_role("button", name="登录")
 
+        # 错误提示元素
+        self.登录失败提示 = page.locator("[role='alert']")
+        self.密码为空提示 = page.locator("text=密码或验证码不能为空")
+        self.密码错误提示 = page.locator("text=密码错误")
+        self.账号不存在提示 = page.locator("text=账号不存在")
+        self.表单验证错误 = page.locator(".el-form-item__error")
+
 
     def 输入用户名(self, username):
         """输入用户名"""
@@ -51,3 +58,4 @@ class 店端登录页(BasePage):
         self.输入密码(password)
         self.选择同意隐私协议()
         self.点击登录按钮()
+

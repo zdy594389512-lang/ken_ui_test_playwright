@@ -114,56 +114,6 @@ class ManagerCommonComponents:
             logger.error(f"员工选择组件-选择员工失败：{str(e)}")
             raise
 
-    def 管理端_主跟员工_选择组件_ori(self, employee_text: str):
-        """
-        员工选择组件
-        :param employee_text: 待选择的员工文本
-        """
-        employee_search_input = self.page.get_by_role("textbox", name="搜索 姓名\\工号")
-        # select_employee_option = self.page.get_by_role("cell", name=employee_text, exact=True)
-        select_employee_option = self.page.get_by_text(employee_text).locator("..").locator("..").locator("span").nth(0)
-        close_dialog_button = self.page.get_by_role("button", name="关闭此对话框")
-
-        # 点击搜索框
-        employee_search_input.click()
-
-        try:
-            # 输入员工名（按门店查接口）
-            employee_search_input.fill(employee_text)
-            self.page.wait_for_load_state(state="networkidle")
-            self.page.wait_for_timeout(300)
-            # 点击勾选
-            select_employee_option.click()
-            self.page.wait_for_timeout(300)
-            # 点击关闭对话框
-            close_dialog_button.click()
-            self.page.wait_for_timeout(300)
-            # 网络稳定交给外面处理
-        except Exception as e:
-            logger.error(f"员工选择组件-选择员工失败：{str(e)}")
-            raise
-
-    def 管理端_跟进销售_服务_员工_选择组件_ori(self, employee_text: str):
-        """
-        跟进销售-服务-员工选择组件
-        :param employee_text: 待选择的员工文本
-        """
-        employee_search_input = self.page.get_by_role("textbox", name="搜索 姓名\\手机号")
-        select_employee_option = self.page.get_by_text(employee_text, exact=True)
-        # 点击搜索框
-        employee_search_input.click()
-
-        # 输入员工名
-        try:
-            employee_search_input.fill(employee_text)
-            self.page.wait_for_load_state(state="networkidle")
-            self.page.wait_for_timeout(300)
-            select_employee_option.click()
-            # 网络稳定交给外面处理
-        except Exception as e:
-            logger.error(f"跟进销售-服务-员工选择组件-选择员工失败：{str(e)}")
-            raise
-
     def 管理端_主跟员工_选择组件(self, employee_text: str):
         """
         跟进销售-服务-员工选择组件

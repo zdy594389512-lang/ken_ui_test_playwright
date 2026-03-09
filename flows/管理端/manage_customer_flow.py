@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: customer_flow.py
+@file: manage_customer_flow.py
 @time: 2026-03-04
 """
 from typing import Dict, Any
@@ -11,8 +11,8 @@ import allure
 
 from config import logger
 from dto_and_enum.管理端.custom_dto import CreateCustomerResult, EditCustomerResult, SearchCustomerResult
-from page_objects.管理端.客户模块.客户列表页 import 客户列表页
-from page_objects.管理端.客户模块.编辑客户页 import 编辑客户页
+from page_objects.管理端.客户模块.管理端_客户列表页 import 客户列表页
+from page_objects.管理端.客户模块.管理端_编辑客户页 import 编辑客户页
 from utils.common_utils import now_time
 
 

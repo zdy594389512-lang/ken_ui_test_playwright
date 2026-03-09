@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: customer_detail_flow.py
+@file: manage_customer_detail_flow.py
 @time: 2026-03-07 17:01
 """
 
@@ -12,8 +12,8 @@ import allure
 
 from config import logger
 from dto_and_enum.管理端.custom_dto import CustomerDetailResult, CustomerBalanceResult, CustomerAssetResult
-from page_objects.管理端.客户模块.客户列表页 import 客户列表页
-from page_objects.管理端.客户模块.客户详情页 import 客户详情页
+from page_objects.管理端.客户模块.管理端_客户列表页 import 客户列表页
+from page_objects.管理端.客户模块.管理端_客户详情页 import 客户详情页
 
 
 class CustomerDetailFlow:

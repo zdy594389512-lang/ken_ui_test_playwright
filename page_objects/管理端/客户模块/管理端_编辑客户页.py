@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: 编辑客户页.py
+@file: 管理端_编辑客户页.py
 @time: 2026-03-04
 """
 from config import logger

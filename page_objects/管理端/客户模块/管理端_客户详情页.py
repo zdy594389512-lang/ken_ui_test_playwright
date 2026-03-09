@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: 客户详情页.py
+@file: 管理端_客户详情页.py
 @time: 2026-03-07 17:00
 """
 

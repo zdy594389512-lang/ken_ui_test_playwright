@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: test_customer_detail.py
+@file: test_manage_customer_detail.py
 @time: 2026-03-07 17:03
 """
 
@@ -23,7 +23,7 @@ class TestCustomerDetail:
         """使用customer_flow_fixture，自动完成登录和进入客户模块"""
         self.flow = customer_flow_fixture
         # 初始化客户详情flow
-        from flows.管理端.customer_detail_flow import CustomerDetailFlow
+        from flows.管理端.manage_customer_detail_flow import CustomerDetailFlow
         self.detail_flow = CustomerDetailFlow(self.flow.page)
 
     @allure.title("查看客户信息")

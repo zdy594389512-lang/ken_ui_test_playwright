@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm
-@file: test_customer_edit.py
+@file: test_manage_customer_edit.py
 @time: 2026-03-04
 """
 import copy

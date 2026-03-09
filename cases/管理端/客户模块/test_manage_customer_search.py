@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: test_customer_search.py
+@file: test_manage_customer_search.py
 @time: 2026-03-04
 """
 import allure

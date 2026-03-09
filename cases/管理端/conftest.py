@@ -28,7 +28,7 @@ def _enter_module(base_manage_flow_fixture, module_name: str):
 @pytest.fixture
 def base_manage_flow_fixture(pages_manager):
     """
-    管理端基础Flow - Session级别
+    管理端基础Flow
     提供登录和导航功能
     """
     from flows.管理端.base_manage_flow import BaseManageFlow
@@ -57,7 +57,7 @@ def customer_flow_fixture(base_manage_flow_fixture):
     客户业务Flow
     依赖base_manage_flow_fixture，完成登录和进入客户模块
     """
-    from flows.管理端.customer_flow import CustomerFlow
+    from flows.管理端.manage_customer_flow import CustomerFlow
     flow = CustomerFlow(base_manage_flow_fixture.page)
 
     enter_module_name = "客户"

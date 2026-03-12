@@ -9,7 +9,7 @@ from playwright.sync_api import Page
 
 from driver.base_page import BasePage
 from page_objects.人端.登录模块.人端登录页 import 人端登录
-from page_objects.店端.主菜单.主页 import 店端主页
+from page_objects.店端.主菜单.店端_主页 import 店端主页
 from page_objects.店端.登录模块.店端登录页 import 店端登录页
 from page_objects.saas_pc.pc_login.pcLoginPage import pc_login_class
 from page_objects.saas_pc.pc_login.mainPage import pc_main_page

@@ -8,7 +8,8 @@
 
 from typing import Dict, Any, Optional
 
-from page_objects.店端.主菜单.主页 import 店端主页
+from config import logger
+from page_objects.店端.主菜单.店端_主页 import 店端主页
 from page_objects.店端.登录模块.店端登录页 import 店端登录页
 
 
@@ -111,14 +112,23 @@ class BaseShopFlow:
     def enter_module(self, module_name: str) -> Dict[str, Any]:
         """
         进入指定模块
-        :param module_name: 模块名称，如 "总览"、"预约"、"客户"等
+        :param module_name: 模块名称，如 "总览"、"客户"、"预约"、"开单"、"查单"、"库存"、"财务"、"展厅"、"观星台"、"帮助"等
         :return: dict
         """
+        logger.info(f"尝试进入模块: {module_name}")
         try:
             # 根据模块名称点击对应菜单
             menu_map = {
-                "总览": getattr(self.home_page, "总览菜单", None),
-                # 可以在这里添加更多菜单映射
+                "总览": getattr(self.home_page, "点击总览菜单", None),
+                "客户": getattr(self.home_page, "点击客户菜单", None),
+                "预约": getattr(self.home_page, "点击预约菜单", None),
+                "开单": getattr(self.home_page, "点击开单菜单", None),
+                "查单": getattr(self.home_page, "点击查单菜单", None),
+                "库存": getattr(self.home_page, "点击库存菜单", None),
+                "财务": getattr(self.home_page, "点击财务菜单", None),
+                "展厅": getattr(self.home_page, "点击展厅菜单", None),
+                "观星台": getattr(self.home_page, "点击观星台菜单", None),
+                "帮助": getattr(self.home_page, "点击帮助菜单", None),
             }
 
             click_menu = menu_map.get(module_name)
@@ -128,12 +138,11 @@ class BaseShopFlow:
                     "message": f"未知的模块: {module_name}"
                 }
 
-            click_menu.click()
-            self.page.wait_for_timeout(500)
+            click_menu()
 
             return {
                 "success": True,
-                "message": f"进入[{module_name}]模块成功"
+                "message": f"点击并准备进入[{module_name}]模块"
             }
         except Exception as e:
             return {

@@ -45,5 +45,8 @@ class Config:
         # 人端的测试数据
         self.test_data_emp = omega_load_yaml(case_data_dir / f"{env}_test_data_emp.yaml")
 
+        # 店端的测试数据
+        self.test_data_shop = omega_load_yaml(case_data_dir / f"{env}_test_data_shop.yaml")
+
 
 config = Config()

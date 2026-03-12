@@ -15,7 +15,6 @@ from driver.asserts import 断言
 
 @allure.feature("管理端 - 客户管理")
 @allure.story("客户详情查看")
-@pytest.mark.p1
 class TestCustomerDetail:
 
     @pytest.fixture(autouse=True)

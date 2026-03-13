@@ -41,6 +41,7 @@ class ProductFlow:
         """
         try:
             self.home_page.点击商品菜单()
+            self.page.get_by_role("tab", name="产品").click()
             is_on_list = self.product_list_page.验证在商品列表页()
             return {
                 "success": is_on_list,

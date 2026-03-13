@@ -42,3 +42,9 @@ class 管理端主页(BasePage):
         """验证当前在主页"""
         self.page.wait_for_url("**/dashboard/*")
         return True
+
+    def 点击商品菜单(self):
+        """点击商品菜单，进入商品模块"""
+        self.商品菜单.click()
+        self.等待页面稳定()
+        self.page.get_by_role("tab", name="产品").click()

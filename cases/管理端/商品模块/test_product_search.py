@@ -39,6 +39,7 @@ class TestProductSearch:
         """
         with allure.step(f"按配料状态 '{status}' 筛选"):
             search_result = self.flow.search_product({"配料状态": status})
+            time.sleep(2)
 
             # 断言: 查询流程执行成功
             assert search_result.success, f"查询失败: {search_result.message}"
@@ -64,7 +65,7 @@ class TestProductSearch:
         with allure.step(f"按产品品牌 '{productBrand}' 筛选"):
             search_result = self.flow.search_product({"产品品牌": productBrand})
 
-            time.sleep(10)
+            time.sleep(2)
 
             # 断言: 查询流程执行成功
             assert search_result.success, f"查询失败: {search_result.message}"
@@ -72,9 +73,9 @@ class TestProductSearch:
             # 断言: 如果查询结果不为空，验证所有结果的客户状态都符合筛选条件
             if search_result.product_count > 0:
                 for product in search_result.product_list:
-                    actual_productBrand = product.get("产品品牌", "")
+                    actual_productBrand = product.get("品牌", "")
                     assert actual_productBrand == productBrand, (
-                        f"客户状态不匹配: 期望 '{productBrand}', 实际 '{actual_productBrand}'，"
+                        f"产品品牌不匹配: 期望 '{productBrand}', 实际 '{actual_productBrand}'，"
                         f"商品名称: {product.get('商品名称', '')}"
                     )
 

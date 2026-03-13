@@ -70,7 +70,6 @@ class ProductFlow:
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()
             product_count = len(product_list)
-            time.sleep(10)
 
             return SearchProductResult(
                 success=True,

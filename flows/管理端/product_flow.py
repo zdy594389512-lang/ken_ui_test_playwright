@@ -1,6 +1,9 @@
 import time
 from typing import Dict, Any
 
+import allure
+import logger
+
 from dto.管理端.product_dto import CreateProductResult, EditProductResult, SearchProductResult
 from page_objects.管理端.主菜单.管理端主页 import 管理端主页
 from page_objects.管理端.商品模块.商品列表页 import 商品列表页
@@ -111,7 +114,33 @@ class ProductFlow:
 
             )
 
-    def search_product_none(self,search_conditions) -> SearchProductResult:
+    def search_product_name(self,search_product_name) -> SearchProductResult:
+        try:
+
+            self.product_list_page.输入商品名称_价格(search_product_name)
+            # 获取查询结果
+            product_list = self.product_list_page.获取商品列表数据()
+            product_count = len(product_list)
+
+            return SearchProductResult(
+                success=True,
+                message="查询成功",
+                product_list=product_list,
+                product_count=product_count,
+                search_conditions=search_product_name
+
+            )
+        except Exception as e:
+            return SearchProductResult(
+                success=False,
+                message=f"查询失败：{str(e)}",
+                product_list=[],
+                product_count=0,
+                search_conditions=search_product_name,
+
+            )
+
+    def search_product_none(self, search_conditions) -> SearchProductResult:
         """
         查询商品流程
         :param search_conditions: dict, 包含查询条件
@@ -120,51 +149,52 @@ class ProductFlow:
         try:
             # 选择配料状态
             if "配料状态" in search_conditions:
-                items = ['有配料','无配料']
+                items = ['有配料', '无配料']
                 for status in items:
-                  self.product_list_page.选择配料状态(status)
+                    self.product_list_page.选择配料状态(status)
 
             # 选择产品品牌
             if "产品品牌" in search_conditions:
                 brands = ['时光雕匙', '自营项目']
                 for brand in brands:
-                  self.product_list_page.选择产品品牌(brand)
+                    self.product_list_page.选择产品品牌(brand)
 
             # 输入商品名称/价格
             if "商品名称/价格" in search_conditions:
-              prices = ["测试次卡a","面部瑜伽","阿华牌面膜299","YM女神节尊享卡4999","15000储值卡","100", "99"]
-              for price in prices:
-                  self.product_list_page.输入商品名称_价格(price)
+                prices = ["测试次卡a", "面部瑜伽", "阿华牌面膜299", "YM女神节尊享卡4999", "15000储值卡", "100",
+                          "99"]
+                for price in prices:
+                    self.product_list_page.输入商品名称_价格(price)
 
             # 选择上架状态
             if "上架状态" in search_conditions:
-              items = ['已上架', '已下架']
-              for status in items:
-                  self.product_list_page.选择上架状态(status)
+                items = ['已上架', '已下架']
+                for status in items:
+                    self.product_list_page.选择上架状态(status)
 
             # 选择是否允许改价
             if "是否允许改价" in search_conditions:
-              items = ['是', '否']
-              for status in items:
-                  self.product_list_page.选择是否允许改价(status)
+                items = ['是', '否']
+                for status in items:
+                    self.product_list_page.选择是否允许改价(status)
 
             # 选择小程序展示
             if "小程序展示" in search_conditions:
-              items = ['是', '否']
-              for status in items:
-                  self.product_list_page.选择小程序展示(status)
+                items = ['是', '否']
+                for status in items:
+                    self.product_list_page.选择小程序展示(status)
 
             # 选择可售门店
             if "可售门店" in search_conditions:
-              items = ['伊丽汇广州店U', '美众云2.0']
-              for status in items:
-                  self.product_list_page.选择可售门店(status)
+                items = ['伊丽汇广州店U', '美众云2.0']
+                for status in items:
+                    self.product_list_page.选择可售门店(status)
 
             # 选择可耗门店
             if "可耗门店" in search_conditions:
-              items = ['伊丽汇广州店U', '美众云2.0']
-              for status in items:
-                  self.product_list_page.选择可耗门店(status)
+                items = ['伊丽汇广州店U', '美众云2.0']
+                for status in items:
+                    self.product_list_page.选择可耗门店(status)
 
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()
@@ -198,13 +228,13 @@ class ProductFlow:
             # 点击新增按钮
             self.product_list_page.点击新增按钮()
 
-
-            self.page.get_by_role("textbox", name="*商品名称").fill("测试产品")
-            self.page.get_by_role("textbox", name="商品编号").fill("88888888")
-            self.page.get_by_role("textbox", name="*商品分类").click()
-            self.page.get_by_role("menuitem", name="面部").locator("span").click()
-            self.page.get_by_text("生活美肤").click()
-
+            # 填写基本信息
+            self.edit_product_page.填写商品基本信息(
+                product_info["商品名称"],
+                product_info["商品编号"],
+                product_info["商品分类"],
+                product_info["业务类型"]
+            )
 
             # 保存
             self.page.get_by_role("button", name="保存", exact=True).click()
@@ -225,3 +255,66 @@ class ProductFlow:
                 message=f"客户新增失败：{str(e)}",
                 # product_name=product_info.get("商品名称", "")
             )
+
+
+    def delete_product(self, product_name: str) -> Dict[str, Any]:
+
+        try:
+            with allure.step(f"搜索商品: {product_name}"):
+                # 搜索商品
+                search_result = self.search_product_name(product_name)
+                if not search_result.success:
+                    return {
+                        "success": False,
+                        "message": f"搜索商品失败: {search_result.message}"
+                    }
+
+                # 检查是否有匹配的product_name
+                if search_result.product_count == 0:
+                    return {
+                        "success": False,
+                        "message": f"未找到关键字 '{product_name}' 的商品"
+                    }
+
+                # 获取第一条记录的客户信息
+                target_product = search_result.product_list[0]
+                product_name = target_product.get("商品名称", "")
+                product_code = target_product.get("商品编号", "")
+
+                allure.attach(
+                    f"商品名称: {product_name}\n"
+                    f"商品编号: {product_code}",
+                    "待删除商品信息"
+                )
+
+            with allure.step("点击删除按钮"):
+                # 点击第一条记录的删除按钮
+                self.edit_product_page.点击删除按钮(0)
+
+            with allure.step("确认删除"):
+                # 确认删除对话框
+                self.edit_product_page.确认删除对话框()
+
+            with allure.step("验证删除成功"):
+                # 再次搜索验证是否已删除
+                search_result = self.search_product(product_name)
+                if search_result.product_count > 0:
+                    return {
+                        "success": False,
+                        "message": f"删除后仍能搜索到商品，删除可能失败"
+                    }
+
+                return {
+                    "success": True,
+                    "message": f"商品 '{product_name}' 删除成功",
+                    "deleted_customer": {
+                        "商品名称": product_name,
+                        "商品编号": product_code
+                    }
+                }
+
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"删除客户失败: {str(e)}"
+            }

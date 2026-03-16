@@ -1,4 +1,5 @@
 import re
+import time
 
 from config import logger
 from driver.base_page import BasePage
@@ -59,5 +60,6 @@ class 商品编辑页(BasePage):
         self.page.get_by_role("option", name=业务类型).click()
         self.page.locator("div").filter(has_text=re.compile(r"^商品品牌请选择产品品牌$")).get_by_role("img").click()
         self.page.get_by_role("option", name=商品品牌).click()
-        self.page.evaluate("document.querySelector('[role=\"spinbutton\"]').value =199")
+        self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill("199", force=True)
+
         self.等待页面稳定()

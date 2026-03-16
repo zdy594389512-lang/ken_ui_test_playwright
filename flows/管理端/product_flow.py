@@ -251,7 +251,7 @@ class ProductFlow:
                 product_code=""
             )
         except Exception as e:
-            # raise AssertionError(f"客户新增失败-操作异常: {e}") from e
+            raise AssertionError(f"客户新增失败-操作异常: {e}") from e
             return CreateProductResult(
                 success=False,
                 message=f"客户新增失败：{str(e)}",

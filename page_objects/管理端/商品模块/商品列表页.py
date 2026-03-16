@@ -103,3 +103,29 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^上架状态已下架$")).get_by_role("img").click()
         self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
+
+    def 选择是否允许改价(self, status):
+        self.page.get_by_role("button", name="更多筛选").click()
+        self.page.locator("div").filter(has_text=re.compile(r"^是否允许改价是否允许改价$")).get_by_role("img").click()
+        self.page.get_by_role("option", name=status).click()
+        self.page.get_by_role("button", name="查询").click()
+        if status == '是':
+            self.page.locator("div").filter(has_text=re.compile(r"^是否允许改价是$")).get_by_role("img").click()
+        else:
+            self.page.locator("div").filter(has_text=re.compile(r"^是否允许改价否$")).get_by_role("img").click()
+        self.page.get_by_role("button", name="收起").click()
+        self.等待页面稳定()
+
+    def 选择小程序展示(self, status):
+        self.page.get_by_role("button", name="更多筛选").click()
+        self.page.locator("div").filter(has_text=re.compile(r"^小程序展示小程序展示$")).get_by_role(
+            "img").click()
+        self.page.get_by_role("option", name=status).click()
+        self.page.get_by_role("button", name="查询").click()
+        if status == '是':
+            self.page.locator("div").filter(has_text=re.compile(r"^小程序展示是$")).get_by_role("img").click()
+        else:
+            self.page.locator("div").filter(has_text=re.compile(r"^小程序展示否$")).get_by_role("img").click()
+        self.page.get_by_role("button", name="收起").click()
+        self.等待页面稳定()
+

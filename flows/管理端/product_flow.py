@@ -140,6 +140,18 @@ class ProductFlow:
               for status in items:
                   self.product_list_page.选择上架状态(status)
 
+            # 选择是否允许改价
+            if "是否允许改价" in search_conditions:
+              items = ['是', '否']
+              for status in items:
+                  self.product_list_page.选择是否允许改价(status)
+
+            # 选择小程序展示
+            if "小程序展示" in search_conditions:
+              items = ['是', '否']
+              for status in items:
+                  self.product_list_page.选择小程序展示(status)
+
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()
             product_count = len(product_list)

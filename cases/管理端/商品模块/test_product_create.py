@@ -100,7 +100,11 @@ class TestProductSearch:
         for item in items:
             search_result = self.flow.change_product_prod_type(item)
             search_result = self.flow.create_product(product_info)
-
+            self.flow.search_product_name(product_info['商品名称'])
+            self.flow.edit_product_page.点击编辑按钮()
+            self.flow.edit_product_page.保存并上架()
+            self.flow.search_product_name(product_info['商品名称'])
+            self.flow.edit_product_page.下架()
             time.sleep(2)
             # 断言: 查询流程执行成功
             assert search_result.success, f"查询失败: {search_result.message}"

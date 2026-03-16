@@ -63,3 +63,35 @@ class 商品编辑页(BasePage):
         self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill("199", force=True)
 
         self.等待页面稳定()
+
+    def 点击编辑按钮(self, row_index: int = 0):
+        """
+        点击指定行的编辑按钮
+        :param row_index: 行索引，默认第一行
+        """
+        logger.info(f"点击第 {row_index + 1} 行的编辑按钮")
+
+        # 获取指定行的编辑按钮
+        edite_button = self.page.locator("tbody tr").nth(row_index).locator("td").nth(-1).locator("text=编辑")
+
+        edite_button.click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+
+    def 保存并上架(self):
+        self.page.get_by_role("button", name="保存并上架").click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+
+    def 下架(self, row_index: int = 0):
+        """
+               点击指定行的编辑按钮
+               :param row_index: 行索引，默认第一行
+               """
+        logger.info(f"点击第 {row_index + 1} 行的编辑按钮")
+
+
+        self.page.get_by_role("button", name="下架").click()
+        self.page.get_by_role("button", name="确定").click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)

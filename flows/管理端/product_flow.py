@@ -128,6 +128,12 @@ class ProductFlow:
                 for brand in brands:
                   self.product_list_page.选择产品品牌(brand)
 
+            # 输入商品名称/价格
+            if "商品名称/价格" in search_conditions:
+              prices = ["测试次卡a","面部瑜伽","阿华牌面膜299","YM女神节尊享卡4999","15000储值卡","100", "99"]
+              for price in prices:
+                  self.product_list_page.输入商品名称_价格(price)
+
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()
             product_count = len(product_list)

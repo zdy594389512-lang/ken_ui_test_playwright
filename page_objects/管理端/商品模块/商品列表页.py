@@ -85,3 +85,9 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^配料状态无配料$")).get_by_role("img").click()
         self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
+
+    def 输入商品名称_价格(self, price):
+        self.page.get_by_role("textbox", name="商品名称/价格").click()
+        self.page.get_by_role("textbox", name="商品名称/价格").fill(price)
+        self.查询按钮.click()
+        self.等待页面稳定()

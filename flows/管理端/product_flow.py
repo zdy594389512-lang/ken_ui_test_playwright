@@ -41,7 +41,6 @@ class ProductFlow:
         """
         try:
             self.home_page.点击商品菜单()
-            self.page.get_by_role("tab", name="产品").click()
             is_on_list = self.product_list_page.验证在商品列表页()
             return {
                 "success": is_on_list,
@@ -53,6 +52,24 @@ class ProductFlow:
                 "message": f"进入商品模块失败: {str(e)}"
             }
 
+    def change_product_prod_type(self,prod_type) -> Dict[str, Any]:
+            """
+            进入商品模块
+            :return: dict, 包含 success 和 message 字段
+            """
+            try:
+                self.page.get_by_role("tab", name=prod_type).click()
+                is_on_list = self.product_list_page.验证在商品列表页()
+                return {
+                    "success": is_on_list,
+                    "message": "商品类型切换成功" if is_on_list else "未在商品列表页"
+                }
+            except Exception as e:
+                return {
+                    "success": False,
+                    "message": f"进入商品模块失败: {str(e)}"
+                }
+
     def search_product(self, search_conditions: Dict[str, Any]) -> SearchProductResult:
         """
         查询商品流程
@@ -62,7 +79,9 @@ class ProductFlow:
         try:
             # 选择配料状态
             if "配料状态" in search_conditions:
-                self.product_list_page.选择配料状态(search_conditions["配料状态"])
+                items = ['有配料', '无配料']
+                for status in items:
+                  self.product_list_page.选择配料状态(status)
 
             # 选择产品品牌
             if "产品品牌" in search_conditions:
@@ -90,3 +109,41 @@ class ProductFlow:
 
             )
 
+    def search_product_none(self,search_conditions) -> SearchProductResult:
+        """
+        查询商品流程
+        :param search_conditions: dict, 包含查询条件
+        :return: SearchCustomerResult
+        """
+        try:
+            # 选择配料状态
+            if "配料状态" in search_conditions:
+                items = ['有配料','无配料']
+                for status in items:
+                  self.product_list_page.选择配料状态(status)
+
+            # 选择产品品牌
+            if "产品品牌" in search_conditions:
+                self.product_list_page.选择产品品牌(search_conditions["产品品牌"])
+
+            # 获取查询结果
+            product_list = self.product_list_page.获取商品列表数据()
+            product_count = len(product_list)
+
+            return SearchProductResult(
+                success=True,
+                message="查询成功",
+                product_list=product_list,
+                product_count=product_count,
+                search_conditions=search_conditions
+
+            )
+        except Exception as e:
+            return SearchProductResult(
+                success=False,
+                message=f"查询失败：{str(e)}",
+                product_list=[],
+                product_count=0,
+                search_conditions=search_conditions,
+
+            )

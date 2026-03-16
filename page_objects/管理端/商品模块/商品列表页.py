@@ -79,4 +79,9 @@ class 商品列表页(BasePage):
         self.page.locator("div").filter(has_text=re.compile(r"^配料状态配料状态$")).get_by_role("img").click()
         self.page.get_by_role("option", name=status).click()
         self.page.get_by_role("button", name="查询").click()
+        if status =='有配料':
+           self.page.locator("div").filter(has_text=re.compile(r"^配料状态有配料$")).get_by_role("img").click()
+        else:
+            self.page.locator("div").filter(has_text=re.compile(r"^配料状态无配料$")).get_by_role("img").click()
+        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()

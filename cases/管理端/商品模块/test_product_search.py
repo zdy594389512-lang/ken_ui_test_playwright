@@ -25,6 +25,26 @@ class TestProductSearch:
         with allure.step("进入商品模块"):
             self.flow.enter_product_module()
 
+
+    def test_search_by_product_prod_type(self):
+        """
+        测试场景: 产品类型切换
+        """
+        items = ['全部', '基础护理', '产品','促销卡','储值卡']
+        for item in items:
+            search_result = self.flow.change_product_prod_type(item)
+            search_result =self.flow.search_product_none("配料状态")
+
+            time.sleep(2)
+            # 断言: 查询流程执行成功
+            assert search_result.success, f"查询失败: {search_result.message}"
+
+            allure.attach(
+                f"筛选状态: 配料状态结果数量: {search_result.product_count}",
+                "筛选结果",
+                allure.attachment_type.TEXT
+            )
+
     @allure.title("配料状态筛选 - {status}")
     @pytest.mark.parametrize("status", [
         pytest.param("有配料", id="有配料"),

@@ -91,3 +91,15 @@ class 商品列表页(BasePage):
         self.page.get_by_role("textbox", name="商品名称/价格").fill(price)
         self.查询按钮.click()
         self.等待页面稳定()
+
+    def 选择上架状态(self, status):
+        self.page.get_by_role("button", name="更多筛选").click()
+        self.page.locator("div").filter(has_text=re.compile(r"^上架状态上架状态$")).get_by_role("img").click()
+        self.page.get_by_role("option", name=status).click()
+        self.page.get_by_role("button", name="查询").click()
+        if status == '已上架':
+            self.page.locator("div").filter(has_text=re.compile(r"^上架状态已上架$")).get_by_role("img").click()
+        else:
+            self.page.locator("div").filter(has_text=re.compile(r"^上架状态已下架$")).get_by_role("img").click()
+        self.page.get_by_role("button", name="收起").click()
+        self.等待页面稳定()

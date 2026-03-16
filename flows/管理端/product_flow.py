@@ -134,6 +134,12 @@ class ProductFlow:
               for price in prices:
                   self.product_list_page.输入商品名称_价格(price)
 
+            # 选择上架状态
+            if "上架状态" in search_conditions:
+              items = ['已上架', '已下架']
+              for status in items:
+                  self.product_list_page.选择上架状态(status)
+
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()
             product_count = len(product_list)

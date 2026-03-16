@@ -26,7 +26,7 @@ class TestProductSearch:
             self.flow.enter_product_module()
 
 
-    def test_search_by_product_prod_type(self):
+    def test_search_by_product_prod_plstatus(self):
         """
         测试场景: 产品类型切换
         """
@@ -82,6 +82,20 @@ class TestProductSearch:
                 "筛选结果",
                 allure.attachment_type.TEXT
             )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     @allure.title("配料状态筛选 - {status}")
     @pytest.mark.parametrize("status", [

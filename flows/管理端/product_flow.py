@@ -152,6 +152,18 @@ class ProductFlow:
               for status in items:
                   self.product_list_page.选择小程序展示(status)
 
+            # 选择可售门店
+            if "可售门店" in search_conditions:
+              items = ['伊丽汇广州店U', '美众云2.0']
+              for status in items:
+                  self.product_list_page.选择可售门店(status)
+
+            # 选择可耗门店
+            if "可耗门店" in search_conditions:
+              items = ['伊丽汇广州店U', '美众云2.0']
+              for status in items:
+                  self.product_list_page.选择可耗门店(status)
+
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()
             product_count = len(product_list)

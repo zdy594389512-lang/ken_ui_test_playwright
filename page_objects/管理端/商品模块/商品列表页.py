@@ -129,3 +129,30 @@ class 商品列表页(BasePage):
         self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
+    def 选择可售门店(self, status):
+        self.page.get_by_role("button", name="更多筛选").click()
+        self.page.locator("div").filter(has_text=re.compile(r"^可售门店可售门店$")).get_by_role(
+            "img").click()
+        self.page.get_by_role("option", name=status).click()
+        self.page.get_by_role("button", name="查询").click()
+        if status == '伊丽汇广州店U':
+            self.page.locator("div").filter(has_text=re.compile(r"^可售门店伊丽汇广州店U$")).get_by_role("img").click()
+        else:
+            self.page.locator("div").filter(has_text=re.compile(r"^可售门店美众云2.0$")).get_by_role("img").click()
+        self.page.get_by_role("button", name="收起").click()
+        self.等待页面稳定()
+
+    def 选择可耗门店(self, status):
+        self.page.get_by_role("button", name="更多筛选").click()
+        self.page.locator("div").filter(has_text=re.compile(r"^可耗门店可耗门店$")).get_by_role(
+            "img").click()
+        self.page.get_by_role("option", name=status).click()
+        self.page.get_by_role("button", name="查询").click()
+        if status == '伊丽汇广州店U':
+            self.page.locator("div").filter(has_text=re.compile(r"^可耗门店伊丽汇广州店U$")).get_by_role(
+                "img").click()
+        else:
+            self.page.locator("div").filter(has_text=re.compile(r"^可耗门店美众云2.0$")).get_by_role("img").click()
+        self.page.get_by_role("button", name="收起").click()
+        self.等待页面稳定()
+

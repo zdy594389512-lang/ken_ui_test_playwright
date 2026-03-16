@@ -140,6 +140,43 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
+    def test_search_by_product_prod_sale_shop(self):
+        """
+        测试场景: 产品类型切换
+        """
+        items = ['全部', '基础护理', '产品', '促销卡']
+        for item in items:
+            search_result = self.flow.change_product_prod_type(item)
+            search_result = self.flow.search_product_none("可售门店")
+
+            time.sleep(2)
+            # 断言: 查询流程执行成功
+            assert search_result.success, f"查询失败: {search_result.message}"
+
+            allure.attach(
+                f"筛选状态: 配料状态结果数量: {search_result.product_count}",
+                "筛选结果",
+                allure.attachment_type.TEXT
+            )
+
+    def test_search_by_product_prod_use_shop(self):
+        """
+        测试场景: 产品类型切换
+        """
+        items = ['全部', '基础护理', '产品']
+        for item in items:
+            search_result = self.flow.change_product_prod_type(item)
+            search_result = self.flow.search_product_none("可耗门店")
+
+            time.sleep(2)
+            # 断言: 查询流程执行成功
+            assert search_result.success, f"查询失败: {search_result.message}"
+
+            allure.attach(
+                f"筛选状态: 配料状态结果数量: {search_result.product_count}",
+                "筛选结果",
+                allure.attachment_type.TEXT
+            )
 
 
 

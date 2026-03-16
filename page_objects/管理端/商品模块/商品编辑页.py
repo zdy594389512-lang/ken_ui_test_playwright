@@ -48,7 +48,7 @@ class 商品编辑页(BasePage):
         # 等待页面稳定
         self.等待页面稳定()
 
-    def 填写商品基本信息(self, 商品名称, 商品编号, 商品分类, 业务类型):
+    def 填写商品基本信息(self, 商品名称, 商品编号, 商品分类, 业务类型,售价,商品品牌):
         """填写商品基本信息"""
         self.商品名称输入.fill(商品名称)
         self.商品编号输入.fill(商品编号)
@@ -57,4 +57,7 @@ class 商品编辑页(BasePage):
         self.page.get_by_text(商品分类).click()
         self.page.locator("div").filter(has_text=re.compile(r"^美容$")).nth(2).click()
         self.page.get_by_role("option", name=业务类型).click()
+        self.page.locator("div").filter(has_text=re.compile(r"^商品品牌请选择产品品牌$")).get_by_role("img").click()
+        self.page.get_by_role("option", name=商品品牌).click()
+        self.page.evaluate("document.querySelector('[role=\"spinbutton\"]').value =199")
         self.等待页面稳定()

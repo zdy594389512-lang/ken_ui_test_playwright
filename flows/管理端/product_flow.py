@@ -233,7 +233,9 @@ class ProductFlow:
                 product_info["商品名称"],
                 product_info["商品编号"],
                 product_info["商品分类"],
-                product_info["业务类型"]
+                product_info["业务类型"],
+                product_info["售价"],
+                product_info["商品品牌"]
             )
 
             # 保存

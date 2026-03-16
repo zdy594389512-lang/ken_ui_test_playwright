@@ -124,7 +124,9 @@ class ProductFlow:
 
             # 选择产品品牌
             if "产品品牌" in search_conditions:
-                self.product_list_page.选择产品品牌(search_conditions["产品品牌"])
+                brands = ['时光雕匙', '自营项目']
+                for brand in brands:
+                  self.product_list_page.选择产品品牌(brand)
 
             # 获取查询结果
             product_list = self.product_list_page.获取商品列表数据()

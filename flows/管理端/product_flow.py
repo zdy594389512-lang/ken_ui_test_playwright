@@ -4,6 +4,7 @@ from typing import Dict, Any
 from dto.管理端.product_dto import CreateProductResult, EditProductResult, SearchProductResult
 from page_objects.管理端.主菜单.管理端主页 import 管理端主页
 from page_objects.管理端.商品模块.商品列表页 import 商品列表页
+from page_objects.管理端.商品模块.商品编辑页 import 商品编辑页
 from page_objects.管理端.登录模块.管理端登录页 import 管理端登录页
 
 
@@ -15,6 +16,7 @@ class ProductFlow:
         self.login_page = 管理端登录页(page)
         self.home_page = 管理端主页(page)
         self.product_list_page = 商品列表页(page)
+        self.edit_product_page = 商品编辑页(page)
 
     def login(self, username: str, password: str) -> Dict[str, Any]:
         """
@@ -184,4 +186,42 @@ class ProductFlow:
                 product_count=0,
                 search_conditions=search_conditions,
 
+            )
+
+    def create_product(self, product_info: Dict[str, Any]) -> CreateProductResult:
+        """
+        新增产品完整流程
+        :param product_info: dict, 包含产品扩展表
+        :return: CreateCustomerResult
+        """
+        try:
+            # 点击新增按钮
+            self.product_list_page.点击新增按钮()
+
+
+            self.page.get_by_role("textbox", name="*商品名称").fill("测试产品")
+            self.page.get_by_role("textbox", name="商品编号").fill("88888888")
+            self.page.get_by_role("textbox", name="*商品分类").click()
+            self.page.get_by_role("menuitem", name="面部").locator("span").click()
+            self.page.get_by_text("生活美肤").click()
+
+
+            # 保存
+            self.page.get_by_role("button", name="保存", exact=True).click()
+
+
+            self.edit_product_page.等待页面稳定()
+
+            return CreateProductResult(
+                success=True,
+                message="客户新增成功",
+                product_name="",
+                product_code=""
+            )
+        except Exception as e:
+            # raise AssertionError(f"客户新增失败-操作异常: {e}") from e
+            return CreateProductResult(
+                success=False,
+                message=f"客户新增失败：{str(e)}",
+                # product_name=product_info.get("商品名称", "")
             )

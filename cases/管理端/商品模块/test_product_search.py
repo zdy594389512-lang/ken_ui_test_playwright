@@ -183,11 +183,6 @@ class TestProductSearch:
 
 
 
-
-
-
-
-
     @allure.title("配料状态筛选 - {status}")
     @pytest.mark.parametrize("status", [
         pytest.param("有配料", id="有配料"),

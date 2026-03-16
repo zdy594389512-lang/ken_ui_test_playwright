@@ -37,7 +37,7 @@ class 商品列表页(BasePage):
 
     def 点击新增按钮(self):
         """点击新增商品按钮"""
-        self.新增商品.click()
+        self.page.get_by_role("button", name="新建商品").click()
         self.等待页面稳定("load")
 
     def 点击查询(self):
@@ -155,4 +155,3 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^可耗门店美众云2.0$")).get_by_role("img").click()
         self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
-

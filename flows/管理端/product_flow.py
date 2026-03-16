@@ -230,7 +230,7 @@ class ProductFlow:
 
             # 填写基本信息
             self.edit_product_page.填写商品基本信息(
-                product_info["商品名称"],
+                product_info["商品名称"]+item,
                 product_info["商品编号"],
                 product_info["商品分类"],
                 product_info["业务类型"],

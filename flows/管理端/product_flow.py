@@ -218,7 +218,7 @@ class ProductFlow:
 
             )
 
-    def create_product(self, product_info: Dict[str, Any]) -> CreateProductResult:
+    def create_product(self,item, product_info: Dict[str, Any]) -> CreateProductResult:
         """
         新增产品完整流程
         :param product_info: dict, 包含产品扩展表
@@ -235,7 +235,10 @@ class ProductFlow:
                 product_info["商品分类"],
                 product_info["业务类型"],
                 product_info["售价"],
-                product_info["商品品牌"]
+                product_info["商品品牌"],
+                product_info["手工"],
+                product_info["赠送手工"],
+                item
             )
 
             # 保存

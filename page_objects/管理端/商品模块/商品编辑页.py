@@ -49,7 +49,7 @@ class 商品编辑页(BasePage):
         # 等待页面稳定
         self.等待页面稳定()
 
-    def 填写商品基本信息(self, 商品名称, 商品编号, 商品分类, 业务类型,售价,商品品牌):
+    def 填写商品基本信息(self, 商品名称, 商品编号, 商品分类, 业务类型,售价,商品品牌,手工,赠送手工,item):
         """填写商品基本信息"""
         self.商品名称输入.fill(商品名称)
         self.商品编号输入.fill(商品编号)
@@ -61,6 +61,11 @@ class 商品编辑页(BasePage):
         self.page.locator("div").filter(has_text=re.compile(r"^商品品牌请选择产品品牌$")).get_by_role("img").click()
         self.page.get_by_role("option", name=商品品牌).click()
         self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill("199", force=True)
+        if item=="基础护理":
+            self.page.get_by_role("textbox", name="*手工（无手工可输入0）").click()
+            self.page.get_by_role("textbox", name="*手工（无手工可输入0）").fill("11")
+            self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").click()
+            self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill("22")
 
         self.等待页面稳定()
 
@@ -92,6 +97,12 @@ class 商品编辑页(BasePage):
 
 
         self.page.get_by_role("button", name="下架").click()
+        self.page.get_by_role("button", name="确定").click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+
+    def 删除(self):
+        self.page.get_by_role("button", name="删除").click()
         self.page.get_by_role("button", name="确定").click()
         self.等待页面稳定()
         self.page.wait_for_timeout(500)

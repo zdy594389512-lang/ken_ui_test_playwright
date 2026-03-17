@@ -58,6 +58,7 @@ def customer_flow_fixture(base_shop_flow_fixture):
     from flows.店端.shop_customer_flow import ShopCustomerFlow
     flow = ShopCustomerFlow(base_shop_flow_fixture.page)
 
+
     enter_module_name = "客户"
 
     _enter_module(base_shop_flow_fixture, enter_module_name)

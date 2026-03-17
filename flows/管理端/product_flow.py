@@ -1,10 +1,8 @@
-import time
 from typing import Dict, Any
 
 import allure
-import logger
 
-from dto.管理端.product_dto import CreateProductResult, EditProductResult, SearchProductResult
+from dto_and_enum.管理端.product_dto import CreateProductResult, SearchProductResult
 from page_objects.管理端.主菜单.管理端主页 import 管理端主页
 from page_objects.管理端.商品模块.商品列表页 import 商品列表页
 from page_objects.管理端.商品模块.商品编辑页 import 商品编辑页

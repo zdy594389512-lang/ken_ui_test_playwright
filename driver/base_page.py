@@ -11,6 +11,7 @@ from playwright.sync_api import Page, Locator, expect
 
 from config import logger, config
 from driver.page_components.管理端页面组件.manager_common_components import ManagerCommonComponents
+from driver.page_components.店端页面组件.shop_common_components import ShopCommonComponents
 from utils.decorators import no_locator
 
 
@@ -25,6 +26,8 @@ class BasePage:
         self.locators = {}
         # 管理端——页面通用组件
         self.manager_common_components = ManagerCommonComponents(self.page)
+        # 店端——页面通用组件
+        self.shop_common_components = ShopCommonComponents(self.page)
 
     @no_locator
     def goto(self, url):

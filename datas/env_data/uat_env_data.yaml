@@ -18,6 +18,7 @@ base:
   login_url: ${base.base_url}/manage/
   user: '18899996666'
   pwd: ${base.base_pwd}
+  pwd_encrypt: MZENCODETWV6ZXJvbjEyMyM=
 
 SAAS_PC_LOGIN:
     login_url: ${base.base_url}/manage/#/login

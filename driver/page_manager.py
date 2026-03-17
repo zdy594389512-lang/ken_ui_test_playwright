@@ -21,7 +21,6 @@ class PageManager:
     人端登录页: 人端登录 = 人端登录
     店端主页: 店端主页 = 店端主页
     PcLoginPage: pc_login_class = pc_login_class
-    PcMainPage: pc_main_page = pc_main_page
 
     def __init__(self, page: Page):
         self.page = page

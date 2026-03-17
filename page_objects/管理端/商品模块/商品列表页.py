@@ -35,6 +35,9 @@ class 商品列表页(BasePage):
         self.每页条数下拉 = page.get_by_role("combobox", name="10 条/页")
         self.末页数 = page.get_by_role("listitem").nth(-1)
 
+        # ===== 促销类型选择 =====
+        self.次卡选项 = page.locator('//div[normalize-space(text())="次卡"]')
+
     def 点击新增按钮(self):
         """点击新增商品按钮"""
         self.page.get_by_role("button", name="新建商品").click()
@@ -155,3 +158,11 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^可耗门店美众云2.0$")).get_by_role("img").click()
         self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
+
+    def 选择次卡类型(self):
+        """选择次卡商品类型"""
+        logger.info("选择次卡类型")
+        self.次卡选项.click()
+        self.等待页面稳定()
+
+

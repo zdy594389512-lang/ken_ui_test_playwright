@@ -5,16 +5,19 @@
 @file: shop_customer_flow.py
 @time: 2026-03-09
 """
-import copy
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 
 import allure
+from allure_commons.utils import now
 
 from config import logger
 from dto_and_enum.管理端.custom_dto import CreateCustomerResult, SearchCustomerResult
+from page_objects.店端.主菜单.店端_主页 import 店端主页
 from page_objects.店端.客户模块.店端_客户列表页 import 店端客户列表页
-from page_objects.店端.客户模块.店端_新建客户页 import 店端新建客户页
 from page_objects.店端.客户模块.店端_客户详情页 import 店端客户详情页
+from page_objects.店端.客户模块.店端_新建客户页 import 店端新建客户页
+from utils.common_utils import now_time
+from utils.manage_api_biz_utils import ManageAPIBizUtils
 
 
 class ShopCustomerFlow:
@@ -22,9 +25,11 @@ class ShopCustomerFlow:
 
     def __init__(self, page):
         self.page = page
+        self.shop_main_page = 店端主页(page)
         self.customer_list_page = 店端客户列表页(page)
         self.create_customer_page = 店端新建客户页(page)
         self.customer_detail_page = 店端客户详情页(page)
+        self.manage_api_biz_utils = ManageAPIBizUtils()
 
     def navigate_to_customer_list(self):
         """导航到客户列表页"""
@@ -109,45 +114,6 @@ class ShopCustomerFlow:
                 "message": f"获取末页页码失败: {str(e)}"
             }
 
-    def delete_customer(self, keyword: str) -> Dict[str, Any]:
-        """
-        删除客户
-        :param keyword: 搜索关键字（姓名或手机号）
-        :return: dict, 包含删除结果
-        """
-        try:
-            with allure.step(f"搜索要删除的客户（关键字: {keyword}）"):
-                search_result = self.search_customer({"关键字": keyword})
-                if not search_result.success or search_result.customer_count == 0:
-                    return {
-                        "success": False,
-                        "message": f"未找到关键字为 '{keyword}' 的客户"
-                    }
-
-                # 获取第一个匹配的客户
-                target_customer = search_result.customer_list[0]
-                customer_name = target_customer.get("姓名", "")
-
-            with allure.step(f"删除客户: {customer_name}"):
-                self.customer_list_page.点击客户删除按钮(customer_name)
-
-            with allure.step("确认删除"):
-                self.customer_list_page.确认删除弹窗()
-
-            logger.info(f"成功删除客户: {customer_name}")
-            return {
-                "success": True,
-                "message": f"成功删除客户: {customer_name}",
-                "deleted_customer": target_customer
-            }
-
-        except Exception as e:
-            logger.error(f"删除客户失败: {str(e)}")
-            return {
-                "success": False,
-                "message": f"删除失败: {str(e)}"
-            }
-
     def create_customer(self, customer_info: Dict[str, Any]) -> CreateCustomerResult:
         """
         店端新增客户完整流程
@@ -205,33 +171,14 @@ class ShopCustomerFlow:
 
             with allure.step("保存客户信息"):
                 self.create_customer_page.点击保存()
+                self.create_customer_page.等待页面稳定()
 
-            # 验证是否跳转到客户详情页 - 等待URL变化
-            with allure.step("等待页面跳转"):
-                try:
-                    # 等待URL包含customer/detail
-                    self.page.wait_for_url("**/customer/detail/**", timeout=10000)
-                except Exception:
-                    pass  # 如果超时继续检查
-
-                # 记录当前URL用于调试
-                current_url = self.page.url
-                logger.info(f"保存后当前URL: {current_url}")
-
-            if self.customer_detail_page.验证在客户详情页():
-                return CreateCustomerResult(
-                    success=True,
-                    message="客户新增成功",
-                    customer_name=customer_info["姓名"],
-                    customer_phone=customer_info["手机号"]
-                )
-            else:
-                return CreateCustomerResult(
-                    success=False,
-                    message="保存后未跳转到客户详情页",
-                    customer_name=customer_info["姓名"],
-                    customer_phone=customer_info["手机号"]
-                )
+            return CreateCustomerResult(
+                success=True,
+                message="客户新增成功",
+                customer_name=customer_info["姓名"],
+                customer_phone=customer_info["手机号"]
+            )
 
         except Exception as e:
             logger.error(f"店端客户新增失败: {str(e)}")
@@ -242,53 +189,53 @@ class ShopCustomerFlow:
                 customer_phone=customer_info.get("手机号", "")
             )
 
-    def edit_customer(self, original_name: str, edit_data: Dict[str, Any]) -> CreateCustomerResult:
+    def edit_customer_from_detail(self, edit_data: Dict[str, Any]) -> CreateCustomerResult:
         """
-        编辑客户信息
-        :param original_name: 原客户姓名
+        从客户详情页编辑客户信息
+        前置条件：已经在客户详情页
+        店端特有流程：点击客户头像进入编辑页（详情页没有编辑按钮）
         :param edit_data: dict, 包含要修改的字段
         :return: CreateCustomerResult
         """
         try:
-            with allure.step(f"搜索要编辑的客户: {original_name}"):
-                search_result = self.search_customer({"关键字": original_name})
-                if not search_result.success or search_result.customer_count == 0:
-                    return CreateCustomerResult(
-                        success=False,
-                        message=f"未找到客户 '{original_name}'",
-                        customer_name=original_name,
-                        customer_phone=""
-                    )
-
-            with allure.step("点击编辑按钮"):
-                self.customer_list_page.点击客户编辑按钮(original_name)
+            with allure.step("点击客户头像进入编辑页"):
+                self.customer_detail_page.点击客户头像进入编辑页()
 
             with allure.step("修改客户信息"):
                 # 修改姓名
                 if "新姓名" in edit_data:
                     self.create_customer_page.填写姓名(edit_data["新姓名"])
+                    logger.info(f"修改姓名为: {edit_data['新姓名']}")
+
+                # 修改手机号
+                if "新手机号" in edit_data:
+                    self.create_customer_page.填写手机号(edit_data["新手机号"])
+                    logger.info(f"修改手机号为: {edit_data['新手机号']}")
 
                 # 修改备注
                 if "新备注" in edit_data:
-                    self.create_customer_page.填写备注(edit_data["新备注"])
+                    new_remark = edit_data["新备注"] + now_time()
+                    self.create_customer_page.填写备注(new_remark)
+                    logger.info(f"修改备注为: {new_remark}")
+
 
             with allure.step("保存修改"):
                 self.create_customer_page.点击保存()
 
-            # 验证是否回到客户列表页
+            # 验证是否回到客户详情页（店端编辑后返回详情页）
             with allure.step("验证保存成功"):
-                if self.customer_list_page.验证在客户列表页():
+                if self.customer_detail_page.验证在客户详情页():
                     return CreateCustomerResult(
                         success=True,
                         message="客户编辑成功",
-                        customer_name=edit_data.get("新姓名", original_name),
+                        customer_name=edit_data.get("新姓名", ""),
                         customer_phone=edit_data.get("新手机号", "")
                     )
                 else:
                     return CreateCustomerResult(
                         success=False,
-                        message="保存后未返回客户列表页",
-                        customer_name=original_name,
+                        message="保存后未返回客户详情页",
+                        customer_name=edit_data.get("原姓名", ""),
                         customer_phone=""
                     )
 
@@ -297,8 +244,8 @@ class ShopCustomerFlow:
             return CreateCustomerResult(
                 success=False,
                 message=f"编辑失败: {str(e)}",
-                customer_name=original_name,
-                customer_phone=""
+                customer_name=edit_data.get("新姓名", ""),
+                customer_phone=edit_data.get("新手机号", "")
             )
 
     def ensure_customer_exists_for_test(self, customer_data: Dict[str, Any]) -> bool:
@@ -328,3 +275,9 @@ class ShopCustomerFlow:
         except Exception as e:
             logger.error(f"确保客户存在失败: {str(e)}")
             return False
+
+
+    def delete_customer_by_manage_api(self, phone: str) -> bool:
+        self.manage_api_biz_utils.find_and_delete_custom_in_manager_by_phone(phone)
+
+

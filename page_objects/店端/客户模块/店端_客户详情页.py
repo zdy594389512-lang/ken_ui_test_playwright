@@ -23,6 +23,7 @@ class 店端客户详情页(BasePage):
         self.年龄 = page.locator(".col .flex-column .flex-middle").nth(0).locator("span").nth(3)
         self.手机号 = page.locator("text=1").first
         self.门店名称 = page.get_by_text("伊丽汇")
+        self.客户头像 = page.locator(".col.flex-center")
 
         # Tab页签
         self.客户信息Tab = page.get_by_role("tab", name="客户信息")
@@ -34,6 +35,18 @@ class 店端客户详情页(BasePage):
         self.来源渠道 = page.get_by_text("来源渠道").locator("..").locator("text").nth(1)
         self.跟进销售 = page.get_by_text("跟进销售").locator("..").locator("text").nth(1)
         self.跟进服务 = page.get_by_text("跟进服务").locator("..").locator("text").nth(1)
+
+        # 操作按钮 - 店端没有编辑按钮，需要点击客户头像进入编辑页
+        self.编辑按钮 = page.get_by_role("button", name="编辑")
+
+    def 点击客户头像进入编辑页(self):
+        """点击客户头像进入编辑客户页面
+        店端特有：详情页没有编辑按钮，必须点击头像才能编辑
+        """
+        self.客户头像.click()
+        self.等待页面稳定()
+        # 等待编辑页面加载完成
+        self.page.wait_for_selector('text=编辑客户', timeout=1000)
 
     def 验证在客户详情页(self) -> bool:
         """验证当前在客户详情页面

@@ -97,7 +97,7 @@ class TestCustomerCreate:
             2. 创建成功后返回客户列表页
             3. 新建的客户出现在客户列表中
         """
-        # 准备测试数据
+        # 前后条件与数据
         customer_info = check_and_cleanup_customer
 
         with allure.step("新增客户"):

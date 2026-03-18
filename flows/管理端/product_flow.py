@@ -247,12 +247,12 @@ class ProductFlow:
 
             return CreateProductResult(
                 success=True,
-                message="客户新增成功",
+                message="商品新增成功",
                 product_name="",
                 product_code=""
             )
         except Exception as e:
-            raise AssertionError(f"客户新增失败-操作异常: {e}") from e
+            raise AssertionError(f"商品新增失败-操作异常: {e}") from e
             return CreateProductResult(
                 success=False,
                 message=f"客户新增失败：{str(e)}",
@@ -321,3 +321,54 @@ class ProductFlow:
                 "success": False,
                 "message": f"删除客户失败: {str(e)}"
             }
+
+    def create_times_card(self,item, product_info: Dict[str, Any]) -> CreateProductResult:
+        """
+        新增次卡完整流程
+        :param product_info: dict, 包含商品信息
+        :return: CreateProductResult
+        """
+        try:
+            # 选择次卡类型
+            self.product_list_page.选择次卡类型()
+
+            # 填写基本信息
+            self.edit_product_page.填写商品基本信息(
+                product_info["商品名称"] + item,
+                product_info["商品编号"],
+                product_info["商品分类"],
+                product_info["业务类型"],
+                product_info["售价"],
+                product_info["商品品牌"],
+                product_info["手工"],
+                product_info["赠送手工"],
+                item
+            )
+
+            #添加卡项
+            self.edit_product_page.搜索并添加卡项()
+
+            # 添加卡项消耗金额
+            self.edit_product_page.添加卡项消耗金额()
+
+            # 保存
+            self.page.get_by_role("button", name="保存", exact=True).click()
+
+            self.edit_product_page.等待页面稳定()
+
+            return CreateProductResult(
+                success=True,
+                message="商品新增成功",
+                product_name="",
+                product_code=""
+            )
+        except Exception as e:
+                raise AssertionError(f"商品新增失败-操作异常: {e}") from e
+
+
+
+
+
+
+
+

@@ -16,6 +16,9 @@ class 商品编辑页(BasePage):
 
         self.保存按钮 = page.get_by_role("button", name="保存")
 
+        # 卡项消耗金额输入框
+        self.卡项消耗金额输入 = page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(1)
+
     def 点击保存(self):
         """点击保存按钮"""
         self.保存按钮.click()
@@ -27,7 +30,7 @@ class 商品编辑页(BasePage):
         :param row_index: 行索引，默认第一行
         """
         self.page.get_by_text("测试新增产品-自动化").click()
-
+        self.等待页面稳定()
         self.page.get_by_role("button", name="删除").click()
         self.page.get_by_role("button", name="确定").click()
 
@@ -66,7 +69,6 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("textbox", name="*手工（无手工可输入0）").fill("11")
             self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").click()
             self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill("22")
-
         self.等待页面稳定()
 
     def 点击编辑按钮(self, row_index: int = 0):
@@ -106,3 +108,83 @@ class 商品编辑页(BasePage):
         self.page.get_by_role("button", name="确定").click()
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
+
+    def 搜索并添加卡项(self, keyword: str = "魔鬼糖") -> bool:
+        """
+        在商品编辑页搜索并添加卡项
+        :param keyword: 搜索关键字，默认"魔鬼糖"
+        :return: bool, 是否添加成功
+        """
+        try:
+            logger.info(f"搜索并添加卡项：{keyword}")
+
+            # 点击添加卡项按钮
+            self.page.get_by_role("button", name="添加卡项").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 输入搜索关键字
+            search_input = self.page.get_by_role("textbox", name="关键字")
+            search_input.click()
+            search_input.fill(keyword)
+            self.等待页面稳定()
+
+            # 点击查询按钮
+            self.page.get_by_role("button", name="查询").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 点击搜索结果（匹配关键字的行）
+            result_row = self.page.get_by_role("row", name=keyword)
+            if result_row.count() > 0:
+                result_row.get_by_role("button").click()
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+                # 点击确认按钮
+                confirm_button = self.page.get_by_role("button", name="确认")
+                if confirm_button.count() > 0:
+                    confirm_button.click()
+                    self.等待页面稳定()
+                    logger.info(f"成功添加卡项：{keyword}")
+                    return True
+                else:
+                    logger.warning("未找到确认按钮")
+                    return False
+            else:
+                logger.warning(f"未找到匹配的卡项：{keyword}")
+                return False
+
+        except Exception as e:
+            logger.error(f"搜索并添加卡项失败：{str(e)}")
+            return False
+
+    def 添加卡项消耗金额(self, amount: int = 199) -> bool:
+        """
+        填写卡项消耗金额
+        :param amount: 消耗金额数值，默认 199
+        :return: bool, 是否填写成功
+        """
+        try:
+            logger.info(f"填写卡项消耗金额：{amount}")
+
+            # 定位消耗金额输入框
+            amount_input = self.卡项消耗金额输入
+
+            # 点击输入框并填写金额
+            amount_input.click()
+            amount_input.fill(str(amount))
+
+            self.等待页面稳定()
+
+            logger.info(f"成功填写卡项消耗金额：{amount}")
+            return True
+
+        except Exception as e:
+            logger.error(f"填写卡项消耗金额失败：{str(e)}")
+            return False
+
+    def 次卡删除(self):
+        self.page.locator("button").filter(has_text=re.compile(r"^删除$")).click()
+        self.等待页面稳定()
+        self.page.get_by_role("button", name="确定").click()

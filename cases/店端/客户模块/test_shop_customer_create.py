@@ -70,6 +70,7 @@ class TestShopCustomerCreate:
             except Exception as e:
                 logger.error(f"清理客户时出错: {str(e)}")
                 allure.attach(str(e), "清理失败错误信息", allure.attachment_type.TEXT)
+                raise RuntimeError(f"清理客户时出错: {str(e)}")
 
     @allure.title("录入新客户信息并保存提交")
     def test_create_new_customer(self, check_and_cleanup_customer):

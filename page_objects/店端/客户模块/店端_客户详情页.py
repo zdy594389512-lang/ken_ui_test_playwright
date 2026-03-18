@@ -55,7 +55,8 @@ class 店端客户详情页(BasePage):
         2. /customer/save?customerId=xxx - 保存后的编辑页（也显示客户详情）
         """
         url = self.page.url
-        return "/customer/detail/" in url or ("/customer/save" in url and "customerId=" in url)
+        # return "/customer/detail/" in url or ("/customer/save" in url and "customerId=" in url) # 不能在save页面判断
+        return "/customer/detail/" in url
 
     def 获取客户姓名(self) -> str:
         """获取客户姓名

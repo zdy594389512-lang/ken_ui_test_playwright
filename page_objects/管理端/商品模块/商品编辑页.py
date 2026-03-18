@@ -1,7 +1,7 @@
 import re
 import time
 
-from config import logger
+from config import config, logger
 from driver.base_page import BasePage
 
 class 商品编辑页(BasePage):
@@ -63,13 +63,35 @@ class 商品编辑页(BasePage):
         self.page.get_by_role("option", name=业务类型).click()
         self.page.locator("div").filter(has_text=re.compile(r"^商品品牌请选择产品品牌$")).get_by_role("img").click()
         self.page.get_by_role("option", name=商品品牌).click()
-        self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill("199", force=True)
+        self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill(售价, force=True)
         if item=="基础护理":
             self.page.get_by_role("textbox", name="*手工（无手工可输入0）").click()
-            self.page.get_by_role("textbox", name="*手工（无手工可输入0）").fill("11")
+            self.page.get_by_role("textbox", name="*手工（无手工可输入0）").fill(手工)
             self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").click()
-            self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill("22")
+            self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill(赠送手工)
         self.等待页面稳定()
+
+    def 添加可售门店(self):
+        shopNames = config.test_data_manage.商品测试数据.新增产品['可售门店']
+        self.page.locator("div").filter(has_text=re.compile(r"^限定可销售门店 添加门店$")).get_by_role("button").click()
+        for shopName in shopNames:
+            self.page.get_by_role("textbox", name="关键字").click()
+            self.page.get_by_role("textbox", name="关键字").clear()
+            self.page.get_by_role("textbox", name="关键字").fill(shopName)
+            self.page.get_by_role("button", name="查询").click()
+            self.page.get_by_role("row", name=shopName).get_by_role("button").click()
+        self.page.get_by_role("button", name="确认").click()
+
+    def 添加可耗门店(self):
+        shopNames = config.test_data_manage.商品测试数据.新增产品['可耗门店']
+        self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店添加门店$")).get_by_role("button").click()
+        for shopName in shopNames:
+            self.page.get_by_role("textbox", name="关键字").click()
+            self.page.get_by_role("textbox", name="关键字").clear()
+            self.page.get_by_role("textbox", name="关键字").fill(shopName)
+            self.page.get_by_role("button", name="查询").click()
+            self.page.get_by_role("row", name=shopName).get_by_role("button").click()
+        self.page.get_by_role("button", name="确认").click()
 
     def 点击编辑按钮(self, row_index: int = 0):
         """
@@ -103,8 +125,13 @@ class 商品编辑页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
 
+    def 点击进入详情页(self, 商品名称):
+        self.page.get_by_text(商品名称).click(modifiers=["ControlOrMeta"])
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+
     def 删除(self):
-        self.page.get_by_role("button", name="删除").click()
+        self.page.locator("button").filter(has_text=re.compile(r"^删除$")).click()
         self.page.get_by_role("button", name="确定").click()
         self.等待页面稳定()
         self.page.wait_for_timeout(500)

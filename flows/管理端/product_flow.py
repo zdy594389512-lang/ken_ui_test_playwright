@@ -1,3 +1,4 @@
+import time
 from typing import Dict, Any
 from config import config, logger
 
@@ -238,6 +239,12 @@ class ProductFlow:
                 product_info["赠送手工"],
                 item
             )
+
+            # 添加可售门店
+            self.edit_product_page.添加可售门店()
+
+            # 添加可耗门店
+            self.edit_product_page.添加可耗门店()
 
             # 保存
             self.page.get_by_role("button", name="保存", exact=True).click()

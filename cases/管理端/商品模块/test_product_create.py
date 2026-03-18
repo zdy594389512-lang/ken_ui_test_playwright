@@ -105,7 +105,7 @@ class TestProductSearch:
             self.flow.edit_product_page.保存并上架()
             self.flow.search_product_name(product_info['商品名称']+item)
             self.flow.edit_product_page.下架()
-            self.flow.edit_product_page.点击编辑按钮()
+            self.flow.edit_product_page.点击进入详情页(product_info['商品名称']+item)
             self.flow.edit_product_page.删除()
             time.sleep(2)
             # 断言: 查询流程执行成功

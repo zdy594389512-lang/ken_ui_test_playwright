@@ -77,8 +77,8 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     rep = outcome.get_result()
 
-    # 处理call阶段和setup阶段的失败
-    if call.when in ("call", "setup") and rep.failed:
+    # 处理各阶段的失败
+    if call.when in ("call", "setup", "teardown") and rep.failed:
         logger.info(f"用例失败，准备截图: {item.nodeid}, 阶段: {call.when}")
         logger.info(f"用例失败，可用的funcargs: {list(item.funcargs.keys())}")
         page = None
@@ -117,6 +117,7 @@ def pytest_runtest_makereport(item, call):
         except Exception as e:
             logger.error(f"Allure附件操作失败 {item.nodeid}: {e}")
             logger.error(f"用例失败，异常详情: {traceback.format_exc()}")
+            allure.attach(f"用例失败，异常详情: {traceback.format_exc()}", name="异常详情", attachment_type=allure.attachment_type.TEXT)
 
 
 @pytest.fixture(scope="session")

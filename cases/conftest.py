@@ -81,6 +81,7 @@ def pytest_runtest_makereport(item, call):
     if call.when in ("call", "setup") and rep.failed:
         logger.info(f"用例失败，准备截图: {item.nodeid}, 阶段: {call.when}")
         logger.info(f"用例失败，可用的funcargs: {list(item.funcargs.keys())}")
+        page = None
         try:
             if 'pages_manager' in item.funcargs:
                 pages = item.funcargs['pages_manager']
@@ -90,8 +91,12 @@ def pytest_runtest_makereport(item, call):
                 page = item.funcargs['page']
                 logger.info(f"用例失败，从 funcargs['page'] 直接获取到 page")
             else:
-                logger.error(f"没有 pages_manager 和 page : 【{item.nodeid}】")
+                logger.error(f"用例失败，没有pages_manager和page : 【{item.nodeid}】")
                 return
+
+            if page is None:
+                logger.info(f"用例失败，尝试从fixture缓存中获取page")
+                page = _get_page_from_fixture_cache(item)
 
             if page is None:
                 logger.error(f"用例失败，无法获取 page 对象，无法截图: 【{item.nodeid}】")
@@ -104,9 +109,11 @@ def pytest_runtest_makereport(item, call):
             # 截图
             if page is not None:
                 snapshot_when_failed(page, failed_info=f"用例失败截图: {item.nodeid}")
+                logger.info(f"用例失败，截图成功: {item.nodeid}")
             # 录屏
             if page.video is not None:
                 video_when_failed(page, failed_info=f"用例失败录屏: {item.nodeid}")
+                logger.info(f"用例失败，录屏成功: {item.nodeid}")
         except Exception as e:
             logger.error(f"Allure附件操作失败 {item.nodeid}: {e}")
             logger.error(f"用例失败，异常详情: {traceback.format_exc()}")
@@ -157,3 +164,49 @@ def browser(playwright, browser_type, browser_type_launch_args):
 def pages_manager(page) -> PageManager:
     # POM模式专用：面对象管理器
     yield PageManager(page)
+
+
+def _get_page_from_fixture_cache(item):
+    """
+    当setup阶段失败时，page还未注入到funcargs。。。
+    """
+    try:
+        # 获取fixture缓存
+        fixture_manager = item.session._fixturemanager
+        fixture_defs = fixture_manager._arg2fixturedefs
+
+        # 尝试获取page fixture
+        if 'page' in fixture_defs:
+            page_fixture = fixture_defs['page'][0]
+            # 检查是否有缓存的实例
+            if hasattr(page_fixture, 'cached_result') and page_fixture.cached_result is not None:
+                page = page_fixture.cached_result[0]
+                logger.info(f"用例失败，从fixture缓存中获取到page")
+                return page
+
+        # 尝试从browser_context获取
+        if 'browser_context' in item.funcargs:
+            context = item.funcargs['browser_context']
+            # 获取context中已有的page
+            pages = context.pages
+            if pages:
+                logger.info(f"用例失败，从browser_context.pages中获取到page")
+                return pages[0]
+
+        # 尝试从browser获取
+        if 'browser' in item.funcargs:
+            browser = item.funcargs['browser']
+            # 获取browser中所有的context
+            contexts = browser.contexts
+            if contexts:
+                pages = contexts[0].pages
+                if pages:
+                    logger.info(f"用例失败，从browser.contexts[0].pages中获取到page")
+                    return pages[0]
+
+        logger.warning(f"用例失败，无法从fixture缓存中获取page")
+        return None
+
+    except Exception as e:
+        logger.error(f"用例失败，从fixture缓存获取page时出错: {e}")
+        return None

@@ -75,7 +75,9 @@ def pytest_collection_modifyitems(config, items: List["Item"]) -> None:
 def pytest_runtest_makereport(item, call):
     outcome = yield
     rep = outcome.get_result()
-    if call.when == "call" and rep.failed:
+
+    # 处理call阶段和setup阶段的失败
+    if call.when in ("call", "setup") and rep.failed:
         try:
             if 'pages_manager' in item.funcargs:
                 pages = item.funcargs['pages_manager']

@@ -1,4 +1,5 @@
 from typing import Dict, Any
+from config import config, logger
 
 import allure
 
@@ -147,13 +148,13 @@ class ProductFlow:
         try:
             # 选择配料状态
             if "配料状态" in search_conditions:
-                items = ['有配料', '无配料']
+                items = config.test_data_manage.商品测试数据.商品查询条件["配料状态"]
                 for status in items:
                     self.product_list_page.选择配料状态(status)
 
             # 选择产品品牌
             if "产品品牌" in search_conditions:
-                brands = ['时光雕匙', '自营项目']
+                brands = config.test_data_manage.商品测试数据.商品查询条件["产品品牌"]
                 for brand in brands:
                     self.product_list_page.选择产品品牌(brand)
 

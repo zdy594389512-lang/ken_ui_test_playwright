@@ -240,6 +240,9 @@ class ProductFlow:
                 item
             )
 
+            #添加价格标签
+            self.edit_product_page.添加价格标签()
+
             # 添加可售门店
             self.edit_product_page.添加可售门店()
 

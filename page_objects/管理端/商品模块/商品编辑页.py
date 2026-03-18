@@ -71,6 +71,15 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill(赠送手工)
         self.等待页面稳定()
 
+    def 添加价格标签(self):
+        价格标签 = config.test_data_manage.商品测试数据.新增产品['添加价格标签']
+        self.page.get_by_role("button", name="添加价格").click()
+        self.page.get_by_role("textbox", name="请输入价格标签").click()
+        self.page.get_by_role("textbox", name="请输入价格标签").fill(价格标签[0])
+        self.page.get_by_placeholder("请输入价格", exact=True).click()
+        self.page.get_by_placeholder("请输入价格", exact=True).fill(价格标签[1])
+        self.page.get_by_text("价格", exact=True).click()
+
     def 添加可售门店(self):
         shopNames = config.test_data_manage.商品测试数据.新增产品['可售门店']
         self.page.locator("div").filter(has_text=re.compile(r"^限定可销售门店 添加门店$")).get_by_role("button").click()

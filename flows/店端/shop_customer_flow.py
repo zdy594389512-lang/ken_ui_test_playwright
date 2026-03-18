@@ -29,7 +29,13 @@ class ShopCustomerFlow:
         self.customer_list_page = 店端客户列表页(page)
         self.create_customer_page = 店端新建客户页(page)
         self.customer_detail_page = 店端客户详情页(page)
-        self.manage_api_biz_utils = ManageAPIBizUtils()
+        self.manage_api_biz_utils = None
+
+    @property
+    def manage_api_biz_utils(self):
+        if self._manage_api_biz_utils is None:
+            self._manage_api_biz_utils = ManageAPIBizUtils()
+        return self._manage_api_biz_utils
 
     def navigate_to_customer_list(self):
         """导航到客户列表页"""

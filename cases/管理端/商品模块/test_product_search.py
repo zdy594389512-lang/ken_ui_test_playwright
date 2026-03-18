@@ -25,7 +25,7 @@ class TestProductSearch:
         with allure.step("进入商品模块"):
             self.flow.enter_product_module()
 
-    # 配料状态
+    @allure.title("用配料状态查询")
     def test_search_by_product_prod_plstatus(self):
         """
         测试场景: 产品类型切换
@@ -45,7 +45,8 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 产品品牌
+
+    @allure.title("用产品品牌查询")
     def test_search_by_product_prod_brand(self):
         """
         测试场景: 产品类型切换
@@ -65,7 +66,8 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 商品名称 / 价格
+
+    @allure.title("用商品名称 / 价格查询")
     def test_search_by_product_prod_price(self):
         """
         测试场景: 产品类型切换
@@ -85,7 +87,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 上架状态
+    @allure.title("用上架状态查询")
     def test_search_by_product_prod_sale(self):
         """
         测试场景: 产品类型切换
@@ -105,7 +107,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 是否允许改价
+    @allure.title("用是否允许改价查询")
     def test_search_by_product_prod_change_price(self):
         """
         测试场景: 产品类型切换
@@ -125,7 +127,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 小程序展示
+    @allure.title("用小程序展示查询")
     def test_search_by_product_prod_mini(self):
         """
         测试场景: 产品类型切换
@@ -145,7 +147,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 可售门店
+    @allure.title("用可售门店查询")
     def test_search_by_product_prod_sale_shop(self):
         """
         测试场景: 产品类型切换
@@ -165,7 +167,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
-    # 可耗门店
+    @allure.title("用可耗门店查询")
     def test_search_by_product_prod_use_shop(self):
         """
         测试场景: 产品类型切换

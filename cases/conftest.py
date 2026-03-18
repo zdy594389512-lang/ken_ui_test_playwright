@@ -13,6 +13,7 @@ from typing import List
 
 import allure
 import pytest
+import traceback
 
 from config import base_dir, logger
 from config import config, playwright_videos_dir
@@ -78,15 +79,28 @@ def pytest_runtest_makereport(item, call):
 
     # 处理call阶段和setup阶段的失败
     if call.when in ("call", "setup") and rep.failed:
+        logger.info(f"用例失败，准备截图: {item.nodeid}, 阶段: {call.when}")
+        logger.info(f"用例失败，可用的funcargs: {list(item.funcargs.keys())}")
         try:
             if 'pages_manager' in item.funcargs:
                 pages = item.funcargs['pages_manager']
                 page = pages.page
+                logger.info(f"用例失败，从 pages_manager 获取到 page")
             elif 'page' in item.funcargs:
                 page = item.funcargs['page']
+                logger.info(f"用例失败，从 funcargs['page'] 直接获取到 page")
             else:
                 logger.error(f"没有 pages_manager 和 page : 【{item.nodeid}】")
                 return
+
+            if page is None:
+                logger.error(f"用例失败，无法获取 page 对象，无法截图: 【{item.nodeid}】")
+                return
+
+            if page.is_closed():
+                logger.error(f"用例失败，page 已关闭，无法截图: 【{item.nodeid}】")
+                return
+
             # 截图
             if page is not None:
                 snapshot_when_failed(page, failed_info=f"用例失败截图: {item.nodeid}")
@@ -95,6 +109,7 @@ def pytest_runtest_makereport(item, call):
                 video_when_failed(page, failed_info=f"用例失败录屏: {item.nodeid}")
         except Exception as e:
             logger.error(f"Allure附件操作失败 {item.nodeid}: {e}")
+            logger.error(f"用例失败，异常详情: {traceback.format_exc()}")
 
 
 @pytest.fixture(scope="session")

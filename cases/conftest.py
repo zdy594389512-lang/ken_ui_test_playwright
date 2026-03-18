@@ -22,6 +22,20 @@ from utils.allure_info_utils import monitor_page_object_methods
 from utils.playwright_utils import snapshot_when_failed, video_when_failed
 
 
+def pytest_configure(config):
+    """设置重试次数"""
+    run_mode = os.getenv("RUN_MODE", "local")
+
+    if run_mode == "remote":
+        # 远程模式：失败重试2次
+        config.option.reruns = 2
+        config.option.reruns_delay = 1  # 每次重试间隔1秒
+        logger.info(f"远程模式，启用失败重试: 2次")
+    else:
+        # 本地模式：不重试
+        config.option.reruns = 0
+        logger.info(f"本地模式，禁用失败重试")
+
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
     """收集测试报告summary,并存入status.txt文件中，供Jenkins调用"""
     print("pytest_terminal_summary")

@@ -76,6 +76,7 @@ class 店端新建客户页(BasePage):
         """填写姓名（复合操作）"""
         self.输入姓名(姓名)
         self.等待页面稳定()
+        self.page.wait_for_timeout(500)
 
     def 点击性别下拉(self):
         """点击性别下拉框"""
@@ -94,6 +95,7 @@ class 店端新建客户页(BasePage):
         """填写手机号（复合操作）"""
         self.输入手机号(手机号)
         self.等待页面稳定()
+        self.page.wait_for_timeout(500)
 
     def 点击生日日期选择框(self):
         """点击生日日期选择框"""

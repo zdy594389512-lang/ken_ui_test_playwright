@@ -102,6 +102,17 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("row", name=shopName).get_by_role("button").click()
         self.page.get_by_role("button", name="确认").click()
 
+    def 添加配料(self):
+        productNames = config.test_data_manage.商品测试数据.新增产品['添加配料']
+        self.page.get_by_role("button", name="添加配料").click()
+        for productName in productNames:
+            self.page.get_by_role("textbox", name="关键字").click()
+            self.page.get_by_role("textbox", name="关键字").clear()
+            self.page.get_by_role("textbox", name="关键字").fill(productName)
+            self.page.get_by_role("button", name="查询").click()
+            self.page.get_by_role("row", name=productName).get_by_role("button").click()
+
+
     def 点击编辑按钮(self, row_index: int = 0):
         """
         点击指定行的编辑按钮

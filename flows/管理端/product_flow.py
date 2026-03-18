@@ -248,6 +248,9 @@ class ProductFlow:
 
             # 添加可耗门店
             self.edit_product_page.添加可耗门店()
+            # 添加配料
+            if item =="基础护理":
+              self.edit_product_page.添加配料()
 
             # 保存
             self.page.get_by_role("button", name="保存", exact=True).click()

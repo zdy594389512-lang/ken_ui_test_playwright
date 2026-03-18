@@ -160,38 +160,37 @@ class ProductFlow:
 
             # 输入商品名称/价格
             if "商品名称/价格" in search_conditions:
-                prices = ["测试次卡a", "面部瑜伽", "阿华牌面膜299", "YM女神节尊享卡4999", "15000储值卡", "100",
-                          "99"]
+                prices = config.test_data_manage.商品测试数据.商品查询条件["商品名称/价格"]
                 for price in prices:
                     self.product_list_page.输入商品名称_价格(price)
 
             # 选择上架状态
             if "上架状态" in search_conditions:
-                items = ['已上架', '已下架']
+                items = config.test_data_manage.商品测试数据.商品查询条件["上架状态"]
                 for status in items:
                     self.product_list_page.选择上架状态(status)
 
             # 选择是否允许改价
             if "是否允许改价" in search_conditions:
-                items = ['是', '否']
+                items =  config.test_data_manage.商品测试数据.商品查询条件["是否允许改价"]
                 for status in items:
                     self.product_list_page.选择是否允许改价(status)
 
             # 选择小程序展示
             if "小程序展示" in search_conditions:
-                items = ['是', '否']
+                items =  config.test_data_manage.商品测试数据.商品查询条件["小程序展示"]
                 for status in items:
                     self.product_list_page.选择小程序展示(status)
 
             # 选择可售门店
             if "可售门店" in search_conditions:
-                items = ['伊丽汇广州店U', '美众云2.0']
+                items = config.test_data_manage.商品测试数据.商品查询条件["可售门店"]
                 for status in items:
                     self.product_list_page.选择可售门店(status)
 
             # 选择可耗门店
             if "可耗门店" in search_conditions:
-                items = ['伊丽汇广州店U', '美众云2.0']
+                items = config.test_data_manage.商品测试数据.商品查询条件["可耗门店"]
                 for status in items:
                     self.product_list_page.选择可耗门店(status)
 

@@ -52,23 +52,31 @@ class 商品编辑页(BasePage):
         # 等待页面稳定
         self.等待页面稳定()
 
-    def 填写商品基本信息(self, 商品名称, 商品编号, 商品分类, 业务类型,售价,商品品牌,手工,赠送手工,item):
+    def 填写商品基本信息(self, product_info,item):
         """填写商品基本信息"""
-        self.商品名称输入.fill(商品名称)
-        self.商品编号输入.fill(商品编号)
-        self.page.get_by_role("textbox", name="*商品分类").click()
-        self.page.get_by_role("menuitem", name="面部").locator("span").click()
-        self.page.get_by_text(商品分类).click()
-        self.page.locator("div").filter(has_text=re.compile(r"^美容$")).nth(2).click()
-        self.page.get_by_role("option", name=业务类型).click()
-        self.page.locator("div").filter(has_text=re.compile(r"^商品品牌请选择产品品牌$")).get_by_role("img").click()
-        self.page.get_by_role("option", name=商品品牌).click()
-        self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill(售价, force=True)
+        if product_info.get("商品名称"):
+           self.商品名称输入.fill(product_info.get("商品名称")+item)
+        if product_info.get("商品编号"):
+           self.商品编号输入.fill(product_info.get("商品编号"))
+        if product_info.get("商品分类"):
+            self.page.get_by_role("textbox", name="*商品分类").click()
+            self.page.get_by_role("menuitem", name="面部").locator("span").click()
+            self.page.get_by_text(product_info.get("商品分类")).click()
+        if product_info.get("业务类型"):
+            self.page.locator("div").filter(has_text=re.compile(r"^美容$")).nth(2).click()
+            self.page.get_by_role("option", name=product_info.get("业务类型")).click()
+        if product_info.get("商品品牌"):
+            self.page.locator("div").filter(has_text=re.compile(r"^商品品牌请选择产品品牌$")).get_by_role("img").click()
+            self.page.get_by_role("option", name=product_info.get("商品品牌")).click()
+        if product_info.get("售价"):
+            self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill(product_info.get("售价"), force=True)
         if item=="基础护理":
-            self.page.get_by_role("textbox", name="*手工（无手工可输入0）").click()
-            self.page.get_by_role("textbox", name="*手工（无手工可输入0）").fill(手工)
-            self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").click()
-            self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill(赠送手工)
+            if product_info.get("手工"):
+                self.page.get_by_role("textbox", name="*手工（无手工可输入0）").click()
+                self.page.get_by_role("textbox", name="*手工（无手工可输入0）").fill(product_info.get("手工"))
+            if product_info.get("赠送手工"):
+                self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").click()
+                self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill(product_info.get("赠送手工"))
         self.等待页面稳定()
 
     def 添加价格标签(self):

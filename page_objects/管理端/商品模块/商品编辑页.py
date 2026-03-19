@@ -93,13 +93,14 @@ class 商品编辑页(BasePage):
 
     def 添加可耗门店(self):
         shopNames = config.test_data_manage.商品测试数据.新增产品['可耗门店']
-        self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店添加门店$")).get_by_role("button").click()
+        self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店$")).locator("..").get_by_role("button").click()
+        # self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店添加门店$")).get_by_role("button").click()
         for shopName in shopNames:
             self.page.get_by_role("textbox", name="关键字").click()
             self.page.get_by_role("textbox", name="关键字").clear()
             self.page.get_by_role("textbox", name="关键字").fill(shopName)
             self.page.get_by_role("button", name="查询").click()
-            self.page.get_by_role("row", name=shopName).get_by_role("button").click()
+            self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店$")).locator("..").get_by_role("row", name=shopName).get_by_role("button").click()
         self.page.get_by_role("button", name="确认").click()
 
     def 添加配料(self):
@@ -112,6 +113,14 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("button", name="查询").click()
             self.page.get_by_role("row", name=productName).get_by_role("button").click()
         self.page.get_by_role("button", name="确认").click()
+
+    def 添加消耗部位(self):
+        bws = config.test_data_manage.商品测试数据.新增产品['消耗部位']
+        for bw in bws:
+            self.page.get_by_role("button", name="添加部位").click()
+            self.page.get_by_role("textbox", name="*部位名称").click()
+            self.page.get_by_role("textbox", name="*部位名称").fill(bw)
+            self.page.get_by_role("button", name="确认").click()
 
 
     def 点击编辑按钮(self, row_index: int = 0):

@@ -77,6 +77,12 @@ class 商品编辑页(BasePage):
             if product_info.get("赠送手工"):
                 self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").click()
                 self.page.get_by_role("textbox", name="*赠送手工（0实收手工消耗手工，可输入0）").fill(product_info.get("赠送手工"))
+
+        if item=="促销":
+            if product_info.get("商品名称2"):
+                self.商品名称输入.fill(product_info.get("商品名称2") + item)
+            if product_info.get("商品编号2"):
+                self.商品编号输入.fill(product_info.get("商品编号2"))
         self.等待页面稳定()
 
     def 添加价格标签(self):

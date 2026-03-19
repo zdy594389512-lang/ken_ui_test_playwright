@@ -367,6 +367,58 @@ class ProductFlow:
         except Exception as e:
                 raise AssertionError(f"商品新增失败-操作异常: {e}") from e
 
+    def create_combination_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None,
+                                total_count: int = 2) -> CreateProductResult:
+        """
+        新增组合卡完整流程
+        :param product_info: dict, 包含商品信息
+        :return: CreateProductResult
+        """
+        try:
+            # 选择组合卡类型
+            self.product_list_page.选择组合卡类型()
+
+            # 填写基本信息
+            self.edit_product_page.填写商品基本信息(
+                product_info,
+                item
+            )
+
+            if card_keywords is None:
+                card_keywords = ["魔鬼糖", "面部补水护理"]
+
+            add_card_result = self.edit_product_page.搜索并添加多个卡项_组合卡(
+                keywords=card_keywords,
+                total_count=total_count
+            )
+
+            if not add_card_result:
+                logger.warning(f"添加组合卡项失败，卡项：{card_keywords}")
+                return CreateProductResult(
+                    success=False,
+                    message=f"添加组合卡项失败：{card_keywords}",
+                    product_name="",
+                    product_code=""
+                )
+            # 添加卡项
+            # self.edit_product_page.搜索并添加多个卡项_组合卡()
+            # 添加卡项消耗金额
+            # self.edit_product_page.添加卡项消耗金额()
+
+            # 保存
+            self.page.get_by_role("button", name="保存", exact=True).click()
+
+            self.edit_product_page.等待页面稳定()
+
+            return CreateProductResult(
+                success=True,
+                message="商品新增成功",
+                product_name="",
+                product_code=""
+            )
+        except Exception as e:
+            raise AssertionError(f"商品新增失败-操作异常: {e}") from e
+
 
 
 

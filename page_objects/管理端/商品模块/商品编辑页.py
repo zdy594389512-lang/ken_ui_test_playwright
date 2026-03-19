@@ -255,7 +255,83 @@ class 商品编辑页(BasePage):
             logger.error(f"填写卡项消耗金额失败：{str(e)}")
             return False
 
+    # 促销卡删除操作
     def 次卡删除(self):
         self.page.locator("button").filter(has_text=re.compile(r"^删除$")).click()
         self.等待页面稳定()
         self.page.get_by_role("button", name="确定").click()
+
+    def 搜索并添加多个卡项_组合卡(self, keywords: list[str], total_count: int = 2) -> bool:
+        """
+        批量搜索并添加多个卡项（组合卡模式）
+        :param keywords: 卡项关键字列表，如 ["魔鬼糖", "面部补水护理"]
+        :param total_count: 卡项总次数
+        :return: bool, 是否添加成功
+        """
+        try:
+            logger.info(f"开始添加组合卡，卡项：{keywords}, 总次数：{total_count}")
+
+            # 1. 填写卡项总次数
+            self.page.get_by_role("textbox", name="*卡项总次数").click()
+            self.page.get_by_role("textbox", name="*卡项总次数").fill(str(total_count))
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 2. 点击添加卡项按钮
+            self.page.get_by_role("button", name="添加卡项").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 3. 遍历添加每个卡项
+            for index, keyword in enumerate(keywords):
+                logger.info(f"正在添加第 {index + 1} 个卡项：{keyword}")
+
+                # 输入搜索关键字
+                self.page.get_by_role("textbox", name="关键字").click()
+
+                if index == 0:
+                    # 第一个卡项：直接填充并按回车
+                    self.page.get_by_role("textbox", name="关键字").fill(keyword)
+                    self.page.get_by_role("textbox", name="关键字").press("Enter")
+                else:
+                    # 后续卡项：先清空，再查询
+                    self.page.get_by_role("textbox", name="关键字").fill("")
+                    self.page.get_by_role("button", name="查询").click()
+                    self.等待页面稳定()
+                    time.sleep(0.5)
+
+                    self.page.get_by_role("textbox", name="关键字").click()
+                    self.page.get_by_role("textbox", name="关键字").fill(keyword)
+                    self.page.get_by_role("button", name="查询").click()
+
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+                # 点击选择的卡项
+                result_row = self.page.get_by_role("row", name=keyword)
+                if result_row.count() > 0:
+                    result_row.get_by_role("button").click()
+                    self.等待页面稳定()
+                    time.sleep(0.5)
+                    logger.info(f"已选择卡项：{keyword}")
+                else:
+                    logger.error(f"未找到卡项：{keyword}")
+                    return False
+
+            # 4. 点击确认按钮
+            self.page.get_by_role("button", name="确认").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+
+            # 5. 自动计算平均消耗单价
+            self.page.get_by_role("button", name="自动计算平均消耗单价").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            logger.info(f"成功添加 {len(keywords)} 个卡项的组合卡")
+            return True
+
+        except Exception as e:
+            logger.error(f"添加组合卡失败：{str(e)}")
+            return False

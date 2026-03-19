@@ -97,6 +97,7 @@ class TestProductSearch:
         product_info = check_and_cleanup_product
 
         items = ['产品','基础护理']
+
         for item in items:
             search_result = self.flow.change_product_prod_type(item)
             search_result = self.flow.create_product(item,product_info)

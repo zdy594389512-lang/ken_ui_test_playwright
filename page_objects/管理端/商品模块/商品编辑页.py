@@ -111,6 +111,7 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("textbox", name="关键字").fill(productName)
             self.page.get_by_role("button", name="查询").click()
             self.page.get_by_role("row", name=productName).get_by_role("button").click()
+        self.page.get_by_role("button", name="确认").click()
 
 
     def 点击编辑按钮(self, row_index: int = 0):

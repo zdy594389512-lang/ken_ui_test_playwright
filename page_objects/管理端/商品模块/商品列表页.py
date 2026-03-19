@@ -37,6 +37,7 @@ class 商品列表页(BasePage):
 
         # ===== 促销类型选择 =====
         self.次卡选项 = page.locator('//div[normalize-space(text())="次卡"]')
+        self.组合卡选项 = page.locator('//div[normalize-space(text())="组合卡"]')
 
     def 点击新增按钮(self):
         """点击新增商品按钮"""
@@ -163,6 +164,12 @@ class 商品列表页(BasePage):
         """选择次卡商品类型"""
         logger.info("选择次卡类型")
         self.次卡选项.click()
+        self.等待页面稳定()
+
+    def 选择组合卡类型(self):
+        """选择组合卡商品类型"""
+        logger.info("选择组合卡类型")
+        self.组合卡选项.click()
         self.等待页面稳定()
 
 

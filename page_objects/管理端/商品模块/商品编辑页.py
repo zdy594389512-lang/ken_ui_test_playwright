@@ -70,6 +70,21 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("option", name=product_info.get("商品品牌")).click()
         if product_info.get("售价"):
             self.page.locator(".el-input-number > .el-input > .el-input__wrapper").nth(0).locator("input").fill(product_info.get("售价"), force=True)
+        if product_info.get("购买须知"):
+            self.page.get_by_role("textbox", name="购买须知").click()
+            self.page.get_by_role("textbox", name="购买须知").fill(product_info.get("购买须知"))
+        if product_info.get("销售奖励"):
+            self.page.get_by_role("spinbutton", name="销售奖励").click()
+            self.page.get_by_role("spinbutton", name="销售奖励").fill(product_info.get("销售奖励"))
+        if product_info.get("销售奖励分配方式"):
+            self.page.locator("div").filter(has_text=re.compile(r"^销售奖励分配方式请选择$")).get_by_role("img").click()
+            self.page.get_by_text(product_info.get("销售奖励分配方式")).click()
+        if product_info.get("销售开始时间"):
+            self.page.get_by_role("combobox", name="销售开始时间").click()
+            self.page.get_by_role("combobox", name="销售开始时间").fill(product_info.get("销售开始时间"))
+        if item == "产品":
+            if product_info.get("启用有效期管理"):
+                self.page.locator("div").filter(has_text=re.compile(r"^启用有效期管理$")).locator("span").nth(2).click()
         if item=="基础护理":
             if product_info.get("手工"):
                 self.page.get_by_role("textbox", name="*手工（无手工可输入0）").click()

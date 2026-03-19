@@ -92,6 +92,13 @@ def _cleanup_videos_dir():
 
 def main():
     logger.info("=" * 20 + " 开始测试 " + "=" * 20)
+
+    # 清空 allure results ，以在jenkins中保留最新构建的报告，后续稳定后，可以注释掉这行代码，放开jenkins趋势图的显示
+    if allure_results_dir.exists():
+        shutil.rmtree(allure_results_dir)
+    allure_results_dir.mkdir(parents=True, exist_ok=True)
+    logger.info(f"已清空并重建 allure results 目录: {allure_results_dir}")
+
     worker_num = 4 if os.getenv("RUN_MODE", "local") == "local" else 2
     pytest_args = [
         f"-n={str(worker_num)}"

@@ -191,3 +191,28 @@ class TestProductSearch:
                 "商品创建信息",
                 allure.attachment_type.TEXT
             )
+
+    def test_optional_card_success(self, check_and_cleanup_product):
+        """
+                测试场景：新增任选次卡 - 标准流程
+                验证点:
+                    1. 新增流程执行成功
+                    2. 商品信息正确
+                """
+
+        # 准备测试数据
+        product_info = check_and_cleanup_product
+
+        items = ['促销']
+        for item in items:
+            search_result = self.flow.change_product_prod_type(item)
+            search_result = self.flow.create_optional_card(item, product_info)
+            self.flow.search_product_name(product_info['商品名称2'])
+            # self.flow.edit_product_page.搜索并添加多个卡项_组合卡()
+            self.flow.edit_product_page.点击编辑按钮()
+            self.flow.edit_product_page.保存并上架()
+            self.flow.search_product_name(product_info['商品名称2'])
+            self.flow.edit_product_page.下架()
+            self.flow.edit_product_page.点击编辑按钮()
+            self.flow.edit_product_page.次卡删除()
+            time.sleep(2)

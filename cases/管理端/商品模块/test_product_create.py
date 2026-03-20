@@ -192,6 +192,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
+    @allure.title("录入任选次卡并保存提交")
     def test_optional_card_success(self, check_and_cleanup_product):
         """
                 测试场景：新增任选次卡 - 标准流程

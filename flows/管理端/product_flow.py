@@ -385,7 +385,10 @@ class ProductFlow:
             )
 
             if card_keywords is None:
-                card_keywords = ["魔鬼糖", "面部补水护理"]
+                card_keywords = config.test_data_manage.商品测试数据.组合卡配置项.卡项名称
+
+            if total_count is None:
+                total_count = config.test_data_manage.商品测试数据.组合卡配置项.总次数
 
             add_card_result = self.edit_product_page.搜索并添加多个卡项_组合卡(
                 keywords=card_keywords,

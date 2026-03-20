@@ -185,8 +185,8 @@ class TestProductSearch:
             assert search_result.success, f"查询失败: {search_result.message}"
 
             allure.attach(
-                f"商品名称: {product_info['商品名称'] + item}\n"
-                f"商品编号: {product_info['商品编号']}\n"
+                f"商品名称: {product_info['商品名称2'] + item}\n"
+                f"商品编号: {product_info['商品编号2']}\n"
                 f"创建结果: {search_result.message}",
                 "商品创建信息",
                 allure.attachment_type.TEXT

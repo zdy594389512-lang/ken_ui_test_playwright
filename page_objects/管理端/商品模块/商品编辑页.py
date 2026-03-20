@@ -276,10 +276,10 @@ class 商品编辑页(BasePage):
         self.等待页面稳定()
         self.page.get_by_role("button", name="确定").click()
 
-    def 搜索并添加多个卡项_组合卡(self, keywords: list[str], total_count: int = 2) -> bool:
+    def 搜索并添加多个卡项_组合卡(self, keywords: list[str], total_count: str) -> bool:
         """
         批量搜索并添加多个卡项（组合卡模式）
-        :param keywords: 卡项关键字列表，如 ["魔鬼糖", "面部补水护理"]
+        :param keywords: 卡项关键字列表
         :param total_count: 卡项总次数
         :return: bool, 是否添加成功
         """

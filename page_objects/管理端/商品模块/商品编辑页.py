@@ -195,13 +195,15 @@ class 商品编辑页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
 
-    def 搜索并添加卡项(self, keyword: str = "魔鬼糖") -> bool:
+    def 搜索并添加卡项(self, keyword: str = None) -> bool:
         """
         在商品编辑页搜索并添加卡项
-        :param keyword: 搜索关键字，默认"魔鬼糖"
+        :param keyword: 搜索关键字，默认从配置文件读取
         :return: bool, 是否添加成功
         """
         try:
+            if keyword is None:
+                keyword = config.test_data_manage.商品测试数据.次卡配置项.卡项名称
             logger.info(f"搜索并添加卡项：{keyword}")
 
             # 点击添加卡项按钮
@@ -245,13 +247,15 @@ class 商品编辑页(BasePage):
             logger.error(f"搜索并添加卡项失败：{str(e)}")
             return False
 
-    def 添加卡项消耗金额(self, amount: int = 199) -> bool:
+    def 添加卡项消耗金额(self, amount: int = None) -> bool:
         """
         填写卡项消耗金额
-        :param amount: 消耗金额数值，默认 199
+        :param amount: 消耗金额数值，默认从配置文件读取(与售价一样)
         :return: bool, 是否填写成功
         """
         try:
+            if amount is None:
+                amount = config.test_data_manage.商品测试数据.新增产品.售价
             logger.info(f"填写卡项消耗金额：{amount}")
 
             # 定位消耗金额输入框

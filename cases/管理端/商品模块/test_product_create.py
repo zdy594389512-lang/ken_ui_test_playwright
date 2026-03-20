@@ -217,3 +217,14 @@ class TestProductSearch:
             self.flow.edit_product_page.点击编辑按钮()
             self.flow.edit_product_page.次卡删除()
             time.sleep(2)
+
+            # 断言: 查询流程执行成功
+            assert search_result.success, f"查询失败: {search_result.message}"
+
+            allure.attach(
+                f"商品名称: {product_info['商品名称2'] + item}\n"
+                f"商品编号: {product_info['商品编号2']}\n"
+                f"创建结果: {search_result.message}",
+                "商品创建信息",
+                allure.attachment_type.TEXT
+            )

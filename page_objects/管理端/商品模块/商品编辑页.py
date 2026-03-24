@@ -342,12 +342,6 @@ class 商品编辑页(BasePage):
             self.等待页面稳定()
             time.sleep(0.5)
 
-
-            # 5. 自动计算平均消耗单价
-            self.page.get_by_role("button", name="自动计算平均消耗单价").click()
-            self.等待页面稳定()
-            time.sleep(0.5)
-
             logger.info(f"成功添加 {len(keywords)} 个卡项的组合卡")
             return True
 
@@ -355,10 +349,10 @@ class 商品编辑页(BasePage):
             logger.error(f"添加组合卡失败：{str(e)}")
             return False
 
-    def 编辑卡项内容(self, optional_card_config) -> bool:
+    def 编辑卡项内容(self, card_config) -> bool:
         """
-        编辑卡项内容（任选次卡模式）
-        :param optional_card_config: 任选次卡配置
+        编辑卡项内容
+        :param card_config: 卡项配置（任选次卡或任选套卡）
         :return: bool, 是否编辑成功
         """
         try:
@@ -366,39 +360,85 @@ class 商品编辑页(BasePage):
 
             # 卡项一可选次数
             self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(0).click()
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(0).fill(str(optional_card_config.卡项一可选次数))
+            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(0).fill(str(card_config.卡项一可选次数))
             self.等待页面稳定()
             time.sleep(0.5)
+
+            # 卡项一消耗单价
+            if hasattr(card_config, '卡项一消耗单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(1).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(1).fill(str(card_config.卡项一消耗单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
 
             # 卡项一手工
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(2).click()
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(2).fill(str(optional_card_config.卡项一手工))
-            self.等待页面稳定()
-            time.sleep(0.5)
+            if hasattr(card_config, '卡项一手工'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(2).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(2).fill(str(card_config.卡项一手工))
+                self.等待页面稳定()
+                time.sleep(0.5)
 
             # 卡项一退换单价
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(3).click()
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(3).fill(str(optional_card_config.卡项一退换单价))
-            self.等待页面稳定()
-            time.sleep(0.5)
+            if hasattr(card_config, '卡项一退换单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(3).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(3).fill(str(card_config.卡项一退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
 
             # 卡项二可选次数
             self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(5).click()
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(5).fill(str(optional_card_config.卡项二可选次数))
+            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(5).fill(str(card_config.卡项二可选次数))
             self.等待页面稳定()
             time.sleep(0.5)
+
+            # 卡项二消耗单价
+            if hasattr(card_config, '卡项二消耗单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(6).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(6).fill(str(card_config.卡项二消耗单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
 
             # 卡项二手工
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(7).click()
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(7).fill(str(optional_card_config.卡项二手工))
-            self.等待页面稳定()
-            time.sleep(0.5)
+            if hasattr(card_config, '卡项二手工'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(7).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(7).fill(str(card_config.卡项二手工))
+                self.等待页面稳定()
+                time.sleep(0.5)
 
             # 卡项二退换单价
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(8).click()
-            self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(8).fill(str(optional_card_config.卡项二退换单价))
-            self.等待页面稳定()
-            time.sleep(0.5)
+            if hasattr(card_config, '卡项二退换单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(8).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(8).fill(str(card_config.卡项二退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三可选次数（如果存在）
+            if hasattr(card_config, '卡项三可选次数'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(10).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(10).fill(str(card_config.卡项三可选次数))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三消耗单价（如果存在）
+            if hasattr(card_config, '卡项三消耗单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(11).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(11).fill(str(card_config.卡项三消耗单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三手工（如果存在）
+            if hasattr(card_config, '卡项三手工'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(12).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(12).fill(str(card_config.卡项三手工))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三退换单价（如果存在）
+            if hasattr(card_config, '卡项三退换单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(13).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(13).fill(str(card_config.卡项三退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
 
             logger.info("成功编辑卡项内容")
             return True
@@ -457,4 +497,55 @@ class 商品编辑页(BasePage):
 
         except Exception as e:
             logger.error(f"赠送卡项失败：{str(e)}")
+            return False
+
+    def 赠送优惠券(self, coupon_name: str) -> bool:
+        """
+        赠送优惠券操作
+        :param coupon_name: 优惠券名称
+        :return: bool, 是否操作成功
+        """
+        try:
+            logger.info(f"开始赠送优惠券：{coupon_name}")
+
+            # 点击赠送优惠券按钮
+            self.page.get_by_role("button", name="赠送优惠券").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 输入关键字
+            search_input = self.page.get_by_role("textbox", name="关键字")
+            search_input.click()
+            search_input.fill(coupon_name)
+            self.等待页面稳定()
+
+            # 点击查询按钮
+            self.page.get_by_role("button", name="查询").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 点击选择优惠券
+            result_row = self.page.get_by_role("row", name=coupon_name)
+            if result_row.count() > 0:
+                result_row.get_by_role("button").click()
+                self.等待页面稳定()
+                time.sleep(0.5)
+                logger.info(f"已选择赠送优惠券：{coupon_name}")
+            else:
+                logger.error(f"未找到赠送优惠券：{coupon_name}")
+                return False
+
+            # 点击确认按钮
+            confirm_button = self.page.get_by_role("button", name="确认")
+            if confirm_button.count() > 0:
+                confirm_button.click()
+                self.等待页面稳定()
+                logger.info(f"成功赠送优惠券：{coupon_name}")
+                return True
+            else:
+                logger.warning("未找到确认按钮")
+                return False
+
+        except Exception as e:
+            logger.error(f"赠送优惠券失败：{str(e)}")
             return False

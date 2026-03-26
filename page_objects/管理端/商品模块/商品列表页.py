@@ -83,7 +83,6 @@ class 商品列表页(BasePage):
         self.等待页面稳定()
 
     def 选择配料状态(self, status):
-        self.page.get_by_role("button", name="更多筛选").click()
         self.page.locator("div").filter(has_text=re.compile(r"^配料状态配料状态$")).get_by_role("img").click()
         self.page.get_by_role("option", name=status).click()
         self.page.get_by_role("button", name="查询").click()
@@ -91,7 +90,6 @@ class 商品列表页(BasePage):
            self.page.locator("div").filter(has_text=re.compile(r"^配料状态有配料$")).get_by_role("img").click()
         else:
             self.page.locator("div").filter(has_text=re.compile(r"^配料状态无配料$")).get_by_role("img").click()
-        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
     def 输入商品名称_价格(self, price):
@@ -101,7 +99,6 @@ class 商品列表页(BasePage):
         self.等待页面稳定()
 
     def 选择上架状态(self, status):
-        self.page.get_by_role("button", name="更多筛选").click()
         self.page.locator("div").filter(has_text=re.compile(r"^上架状态上架状态$")).get_by_role("img").click()
         self.page.get_by_role("option", name=status).click()
         self.page.get_by_role("button", name="查询").click()
@@ -109,11 +106,9 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^上架状态已上架$")).get_by_role("img").click()
         else:
             self.page.locator("div").filter(has_text=re.compile(r"^上架状态已下架$")).get_by_role("img").click()
-        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
     def 选择是否允许改价(self, status):
-        self.page.get_by_role("button", name="更多筛选").click()
         self.page.locator("div").filter(has_text=re.compile(r"^是否允许改价是否允许改价$")).get_by_role("img").click()
         self.page.get_by_role("option", name=status).click()
         self.page.get_by_role("button", name="查询").click()
@@ -121,11 +116,9 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^是否允许改价是$")).get_by_role("img").click()
         else:
             self.page.locator("div").filter(has_text=re.compile(r"^是否允许改价否$")).get_by_role("img").click()
-        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
     def 选择小程序展示(self, status):
-        self.page.get_by_role("button", name="更多筛选").click()
         self.page.locator("div").filter(has_text=re.compile(r"^小程序展示小程序展示$")).get_by_role(
             "img").click()
         self.page.get_by_role("option", name=status).click()
@@ -134,11 +127,9 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^小程序展示是$")).get_by_role("img").click()
         else:
             self.page.locator("div").filter(has_text=re.compile(r"^小程序展示否$")).get_by_role("img").click()
-        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
     def 选择可售门店(self, status):
-        self.page.get_by_role("button", name="更多筛选").click()
         self.page.locator("div").filter(has_text=re.compile(r"^可售门店可售门店$")).get_by_role(
             "img").click()
         self.page.get_by_role("option", name=status).click()
@@ -147,11 +138,9 @@ class 商品列表页(BasePage):
             self.page.locator("div").filter(has_text=re.compile(r"^可售门店伊丽汇广州店U$")).get_by_role("img").click()
         else:
             self.page.locator("div").filter(has_text=re.compile(r"^可售门店美众云2.0$")).get_by_role("img").click()
-        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
     def 选择可耗门店(self, status):
-        self.page.get_by_role("button", name="更多筛选").click()
         self.page.locator("div").filter(has_text=re.compile(r"^可耗门店可耗门店$")).get_by_role(
             "img").click()
         self.page.get_by_role("option", name=status).click()
@@ -161,7 +150,6 @@ class 商品列表页(BasePage):
                 "img").click()
         else:
             self.page.locator("div").filter(has_text=re.compile(r"^可耗门店美众云2.0$")).get_by_role("img").click()
-        self.page.get_by_role("button", name="收起").click()
         self.等待页面稳定()
 
     def 选择次卡类型(self):

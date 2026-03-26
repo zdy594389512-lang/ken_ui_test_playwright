@@ -349,6 +349,69 @@ class 商品编辑页(BasePage):
             logger.error(f"添加组合卡失败：{str(e)}")
             return False
 
+    def 搜索并添加多个卡项_不限次卡(self, keywords: list[str]) -> bool:
+        """
+        批量搜索并添加多个卡项（不限次卡模式）
+        :param keywords: 卡项关键字列表
+        :return: bool, 是否添加成功
+        """
+        try:
+            logger.info(f"开始添加不限次卡，卡项：{keywords}")
+
+            # 1. 点击添加卡项按钮
+            self.page.get_by_role("button", name="添加卡项").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 2. 遍历添加每个卡项
+            for index, keyword in enumerate(keywords):
+                logger.info(f"正在添加第 {index + 1} 个卡项：{keyword}")
+
+                # 输入搜索关键字
+                self.page.get_by_role("textbox", name="关键字").click()
+
+                if index == 0:
+                    # 第一个卡项：直接填充并按回车
+                    self.page.get_by_role("textbox", name="关键字").fill(keyword)
+                    self.page.get_by_role("textbox", name="关键字").press("Enter")
+                else:
+                    # 后续卡项：先清空，再查询
+                    self.page.get_by_role("textbox", name="关键字").fill("")
+                    self.page.get_by_role("button", name="查询").click()
+                    self.等待页面稳定()
+                    time.sleep(0.5)
+
+                    self.page.get_by_role("textbox", name="关键字").click()
+                    self.page.get_by_role("textbox", name="关键字").fill(keyword)
+                    self.page.get_by_role("button", name="查询").click()
+
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+                # 点击选择的卡项
+                result_row = self.page.get_by_role("row", name=keyword)
+                if result_row.count() > 0:
+                    result_row.get_by_role("button").click()
+                    self.等待页面稳定()
+                    time.sleep(0.5)
+                    logger.info(f"已选择卡项：{keyword}")
+                else:
+                    logger.error(f"未找到卡项：{keyword}")
+                    return False
+
+            # 3. 点击确认按钮
+            self.page.get_by_role("button", name="确认").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            logger.info(f"成功添加 {len(keywords)} 个卡项的不限次卡")
+            return True
+
+        except Exception as e:
+            logger.error(f"添加不限次卡失败：{str(e)}")
+            return False
+            return False
+
     def 编辑卡项内容(self, card_config) -> bool:
         """
         编辑卡项内容
@@ -548,4 +611,83 @@ class 商品编辑页(BasePage):
 
         except Exception as e:
             logger.error(f"赠送优惠券失败：{str(e)}")
+            return False
+
+    def 编辑不限次卡项内容(self, unlimited_card_config) -> bool:
+        """
+        编辑不限次卡项内容
+        :param unlimited_card_config: 不限次卡配置
+        :return: bool, 是否编辑成功
+        """
+        try:
+            logger.info("开始编辑不限次卡项内容")
+
+            # 卡项一消耗单价
+            if hasattr(unlimited_card_config, '卡项一消耗单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(0).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(0).fill(str(unlimited_card_config.卡项一消耗单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项一手工
+            if hasattr(unlimited_card_config, '卡项一手工'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(1).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(1).fill(str(unlimited_card_config.卡项一手工))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项一退换单价
+            if hasattr(unlimited_card_config, '卡项一退换单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(2).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(2).fill(str(unlimited_card_config.卡项一退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项二消耗单价
+            if hasattr(unlimited_card_config, '卡项二消耗单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(4).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(4).fill(str(unlimited_card_config.卡项二消耗单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项二手工
+            if hasattr(unlimited_card_config, '卡项二手工'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(5).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(5).fill(str(unlimited_card_config.卡项二手工))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项二退换单价
+            if hasattr(unlimited_card_config, '卡项二退换单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(6).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(6).fill(str(unlimited_card_config.卡项二退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三消耗单价（如果存在）
+            if hasattr(unlimited_card_config, '卡项三消耗单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(8).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(8).fill(str(unlimited_card_config.卡项三消耗单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三手工（如果存在）
+            if hasattr(unlimited_card_config, '卡项三手工'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(9).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(9).fill(str(unlimited_card_config.卡项三手工))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            # 卡项三退换单价（如果存在）
+            if hasattr(unlimited_card_config, '卡项三退换单价'):
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(10).click()
+                self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(10).fill(str(unlimited_card_config.卡项三退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            logger.info("成功编辑不限次卡项内容")
+            return True
+
+        except Exception as e:
+            logger.error(f"编辑不限次卡项内容失败：{str(e)}")
             return False

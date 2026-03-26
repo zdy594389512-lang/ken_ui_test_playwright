@@ -40,6 +40,7 @@ class 商品列表页(BasePage):
         self.组合卡选项 = page.locator('//div[normalize-space(text())="组合卡"]')
         self.任选次卡选项 = page.locator('//div[normalize-space(text())="任选次卡"]')
         self.任选套卡选项 = page.locator('//div[normalize-space(text())="任选套卡"]')
+        self.不限次卡选项 = page.locator('//div[normalize-space(text())="不限次卡"]')
 
 
     def 点击新增按钮(self):
@@ -185,4 +186,10 @@ class 商品列表页(BasePage):
         """选择任选套卡商品类型"""
         logger.info("选择任选套卡类型")
         self.任选套卡选项.click()
+        self.等待页面稳定()
+
+    def 选择不限次卡类型(self):
+        """选择不限次卡商品类型"""
+        logger.info("选择不限次卡类型")
+        self.不限次卡选项.click()
         self.等待页面稳定()

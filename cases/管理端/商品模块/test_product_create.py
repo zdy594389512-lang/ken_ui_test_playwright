@@ -266,6 +266,7 @@ class TestProductSearch:
                 allure.attachment_type.TEXT
             )
 
+    @allure.title("录入不限次卡并保存提交")
     def test_unlimited_card_success(self, check_and_cleanup_product):
         """
                 测试场景：新增不限次卡 - 标准流程

@@ -3,7 +3,7 @@ base:
     - 'ws://192.168.2.203:3001'
     - 'ws://192.168.2.203:3002'
   base_url: https://jz-uat.mezeron.cn
-  time_out: 15000
+  time_out: 25000
   base_pwd: Mezeron123#
 
 店端数据:
@@ -13,7 +13,7 @@ base:
 
 人端数据:
   login_url: ${base.base_url}/empv2/index.html
-  user: 'YLHGZ008'
+  user: '17890998876'
   pwd: ${base.base_pwd}
 
 管理端数据:

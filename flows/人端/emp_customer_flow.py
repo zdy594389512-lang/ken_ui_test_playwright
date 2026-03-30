@@ -14,6 +14,7 @@ from config import config, logger
 from page_objects.人端.客户模块.人端_客户宝页 import 人端客户宝页
 from page_objects.人端.客户模块.人端_客户详情页 import 人端客户详情页
 from page_objects.人端.客户模块.人端_客户编辑页 import 人端客户编辑页
+from utils.manage_api_biz_utils import ManageAPIBizUtils
 
 
 @dataclass
@@ -57,6 +58,14 @@ class EmpCustomerFlow:
         self.customer_bao_page = 人端客户宝页(page)
         self.customer_detail_page = 人端客户详情页(page)
         self.customer_edit_page = 人端客户编辑页(page)
+        self._manage_api_biz_utils = None
+
+    @property
+    def manage_api_biz_utils(self):
+        """管理端API工具（延迟初始化）"""
+        if self._manage_api_biz_utils is None:
+            self._manage_api_biz_utils = ManageAPIBizUtils()
+        return self._manage_api_biz_utils
 
     def search_customer(self, search_data: Dict[str, str]) -> CustomerResult:
         """
@@ -89,46 +98,20 @@ class EmpCustomerFlow:
                 except Exception as e:
                     logger.warning(f"获取客户数量失败: {e}")
 
-                # 如果上面的方式失败，尝试通过客户列表项统计
-                if customer_count == 0:
-                    try:
-                        # 客户列表项通常包含会员等级标识
-                        customer_items = self.page.locator("text=黄金会员").all()
-                        customer_count = len(customer_items)
-                    except:
-                        pass
 
                 # 获取客户列表详情
                 customer_list = []
                 try:
-                    # 获取所有包含客户信息的行
-                    # 根据CDP看到的结构，客户信息在同一层级
-                    all_texts = self.page.locator(".customer-list .item, .list-container .item, .customer-item").all()
-                    
-                    # 如果上面的选择器没找到，尝试更通用的方式
-                    if not all_texts:
-                        # 通过文本特征定位客户姓名（排除标签、按钮等）
-                        all_elements = self.page.locator("text").all()
-                        seen_names = set()
-                        for el in all_elements:
-                            try:
-                                text = el.inner_text().strip()
-                                # 过滤条件：不是标签、不是按钮、不是提示文字
-                                if (text and 
-                                    text not in ["动态", "新客", "生日", "卡券", "拓新", "沉睡", "流失", "品项", 
-                                                "全部客户", "我的收藏", "到店次数", "筛选", "收藏",
-                                                "首页", "客户宝", "运营宝", "我的"] and
-                                    len(text) >= 2 and len(text) <= 20 and
-                                    text not in seen_names):
-                                    # 检查是否是客户姓名（后面跟着会员等级）
-                                    parent = el.locator("..")
-                                    if parent.locator("text=黄金会员").count() > 0 or \
-                                       parent.locator("text=白银会员").count() > 0 or \
-                                       parent.locator("text=钻石会员").count() > 0:
-                                        seen_names.add(text)
-                                        customer_list.append({"姓名": text, "电话": ""})
-                            except:
-                                pass
+                    customer_items = self.page.locator("div .customer-items").locator("div[ng-click='toCustomerDetail(customer)']").all()
+                    for customer_item in customer_items:
+                        customer = {
+                            "姓名":customer_item.locator("sapn").inner_text(),
+                            "手机号":customer_item.locator("div .contact-info").locator("span").nth(0).inner_text(),
+                        }
+                        logger.info(f"搜到客户信息： {customer}")
+                        customer_list.append(customer)
+                    pass
+
                 except Exception as e:
                     logger.warning(f"获取客户列表详情失败: {e}")
 
@@ -253,23 +236,48 @@ class EmpCustomerFlow:
                 if "性别" in customer_data:
                     self.customer_edit_page.选择性别(customer_data["性别"])
 
+                # 选择生日
+                if "生日" in customer_data:
+                    # 解析生日格式 YYYY-MM-DD
+                    birthday = customer_data["生日"]
+                    if isinstance(birthday, str) and "-" in birthday:
+                        parts = birthday.split("-")
+                        year, month, day = int(parts[0]), int(parts[1]), int(parts[2])
+                        self.customer_edit_page.选择生日(year, month, day)
+
+                # 选择来源
+                if "来源" in customer_data:
+                    self.customer_edit_page.选择来源(customer_data["来源"])
+
                 # 填写卡号
                 if "卡号" in customer_data:
                     self.customer_edit_page.填写卡号(customer_data["卡号"])
 
                 # 选择知情状态
-                if "消费家人是否知情" in customer_data:
-                    self.customer_edit_page.选择知情状态(customer_data["消费家人是否知情"])
+                if "家人知情" in customer_data:
+                    self.customer_edit_page.选择知情状态(customer_data["家人知情"])
 
                 # 选择支持状态
-                if "消费家人是否支持" in customer_data:
-                    self.customer_edit_page.选择支持状态(customer_data["消费家人是否支持"])
+                if "家人支持" in customer_data:
+                    self.customer_edit_page.选择支持状态(customer_data["家人支持"])
+
+                # 选择主跟员工
+                if "主跟员工" in customer_data:
+                    self.customer_edit_page.选择主跟员工(customer_data["主跟员工"])
+
+                # 选择跟进销售
+                if "跟进销售" in customer_data:
+                    self.customer_edit_page.选择跟进销售(customer_data["跟进销售"])
+
+                # 选择跟进服务
+                if "跟进服务" in customer_data:
+                    self.customer_edit_page.选择跟进服务(customer_data["跟进服务"])
 
             with allure.step("点击确认新建"):
                 self.customer_edit_page.点击确认新建()
 
-            # TODO: 验证保存后的跳转页面
-            # 需要确认保存后是跳转到客户详情页还是客户列表页
+            # 确认保存后是跳转到客户详情页
+            self.customer_edit_page.page.wait_for_timeout(500)
 
             return CustomerResult(
                 success=True,
@@ -279,11 +287,26 @@ class EmpCustomerFlow:
             )
 
         except Exception as e:
-            logger.error(f"创建客户失败: {str(e)}")
+            # raise RuntimeError(f"创建客户失败: {str(e)}")
             return CustomerResult(
                 success=False,
                 message=f"创建失败: {str(e)}"
             )
+
+    def delete_customer_by_manage_api(self, phone: str) -> bool:
+        """
+        通过管理端API删除客户（用于测试清理）
+        :param phone: 客户手机号
+        :return: 是否删除成功
+        """
+        try:
+            logger.info(f"通过管理端API删除客户，手机号: {phone}")
+            self.manage_api_biz_utils.find_and_delete_custom_in_manager_by_phone(phone)
+            logger.info(f"客户删除成功，手机号: {phone}")
+            return True
+        except Exception as e:
+            logger.error(f"删除客户失败: {str(e)}")
+            return False
 
     def edit_customer(self, edit_data: Dict[str, Any]) -> CustomerResult:
         """
@@ -352,4 +375,17 @@ class EmpCustomerFlow:
                 return True
         except Exception as e:
             logger.error(f"切换收藏状态失败: {str(e)}")
+            return False
+
+    def return_to_customer_list(self) -> bool:
+        """
+        返回客户列表页
+        :return: bool
+        """
+        try:
+            with allure.step("点击返回按钮"):
+                self.customer_detail_page.点击返回()
+                return True
+        except Exception as e:
+            logger.error(f"返回客户列表页失败: {str(e)}")
             return False

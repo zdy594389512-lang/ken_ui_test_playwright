@@ -16,7 +16,7 @@ class 人端客户详情页(BasePage):
         self.page = page
 
         # 顶部区域
-        self.返回按钮 = page.locator("img[alt='ios-back-button-icon']")
+        self.返回按钮 = page.locator("div .back-button").first
         self.页面标题 = page.get_by_text("客户详情", exact=True)
         self.联系历史Tab = page.get_by_text("联系历史", exact=True)
 
@@ -37,7 +37,7 @@ class 人端客户详情页(BasePage):
         self.核销按钮 = page.get_by_text("核销", exact=True)
 
         # 客户资产
-        self.客户资产标题 = page.get_by_text("客户资产", exact=True)
+        self.客户资产标题 = page.locator("#asset").get_by_text("客户资产")
         self.余额 = page.get_by_text("余额", exact=True)
         self.积分 = page.get_by_text("积分", exact=True)
         self.优惠券 = page.get_by_text("优惠券", exact=True)
@@ -50,7 +50,11 @@ class 人端客户详情页(BasePage):
     def 验证在客户详情页(self) -> bool:
         """验证当前在客户详情页面"""
         try:
-            return self.页面标题.is_visible(timeout=5000) and self.客户资产标题.is_visible(timeout=3000)
+            # 增加显式等待，确保元素加载完成
+            self.页面标题.wait_for(state="visible", timeout=5000)
+            self.客户资产标题.wait_for(state="visible", timeout=5000)
+            return True
+
         except:
             return False
 

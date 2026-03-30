@@ -58,6 +58,7 @@ class 人端客户宝页(BasePage):
         """点击添加客户按钮"""
         self.添加客户按钮.click()
         self.等待页面稳定()
+        self.page.wait_for_timeout(500)
 
     def 点击客户姓名(self, customer_name: str):
         """点击指定客户姓名进入详情页"""

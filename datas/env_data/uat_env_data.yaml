@@ -13,6 +13,8 @@ base:
 
 人端数据:
   login_url: ${base.base_url}/empv2/index.html
+  user: 'YLHGZ008'
+  pwd: ${base.base_pwd}
 
 管理端数据:
   login_url: ${base.base_url}/manage/

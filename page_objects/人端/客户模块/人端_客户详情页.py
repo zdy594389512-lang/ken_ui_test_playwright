@@ -21,8 +21,8 @@ class 人端客户详情页(BasePage):
         self.联系历史Tab = page.get_by_text("联系历史", exact=True)
 
         # 客户基本信息
-        self.客户姓名 = page.locator("text=客户详情").locator("..")
-        self.会员等级 = page.get_by_text("黄金会员").first
+        self.客户姓名 = page.locator("div .customer-name").locator("span").nth(0)
+        self.会员等级 = page.locator("div .customer-name").locator("span").nth(1)
         self.收藏按钮 = page.locator("img[alt='收藏']")
         self.客户状态 = page.get_by_text("有效客户", exact=True)
 
@@ -53,8 +53,9 @@ class 人端客户详情页(BasePage):
             # 增加显式等待，确保元素加载完成
             self.页面标题.wait_for(state="visible", timeout=5000)
             self.客户资产标题.wait_for(state="visible", timeout=5000)
+            self.客户姓名.wait_for(state="visible", timeout=5000)
+            self.会员等级.wait_for(state="visible", timeout=5000)
             return True
-
         except:
             return False
 
@@ -74,8 +75,7 @@ class 人端客户详情页(BasePage):
     def 点击客户姓名进入编辑(self):
         """点击客户姓名进入编辑页"""
         # 客户姓名可点击进入编辑
-        name_element = self.page.locator("text=客户详情").locator("..").locator("text").first
-        name_element.click()
+        self.客户姓名.click()
         self.等待页面稳定()
 
     def 点击收藏(self):

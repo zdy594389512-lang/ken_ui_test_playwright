@@ -148,30 +148,51 @@ class EmpCustomerFlow:
         :return: CustomerDetailResult
         """
         try:
+            with allure.step(f"搜索客户: {customer_name}"):
+                # 先搜索客户
+                search_result = self.search_customer({"关键字": customer_name})
+                if not search_result.success or search_result.customer_count == 0:
+                    return CustomerDetailResult(
+                        success=False,
+                        message=f"未找到客户: {customer_name}"
+                    )
+
+                # 验证搜索结果中包含目标客户
+                found = False
+                for customer in search_result.customer_list:
+                    if customer.get("姓名") == customer_name:
+                        found = True
+                        break
+
+                if not found:
+                    return CustomerDetailResult(
+                        success=False,
+                        message=f"搜索结果中未找到客户: {customer_name}"
+                    )
+
             with allure.step(f"点击客户: {customer_name}"):
                 self.customer_bao_page.点击客户姓名(customer_name)
 
             with allure.step("验证进入客户详情页"):
                 if not self.customer_detail_page.验证在客户详情页():
+                    self.customer_detail_page.page.wait_for_timeout(500)
                     return CustomerDetailResult(
                         success=False,
                         message="未进入客户详情页面"
                     )
 
             with allure.step("获取客户信息"):
-                member_level = self.customer_detail_page.获取会员等级()
-
                 allure.attach(
-                    f"客户姓名: {customer_name}\n"
-                    f"会员等级: {member_level}",
+                    f"客户姓名: {self.customer_detail_page.客户姓名.inner_text()}",
+                    f"会员等级: {self.customer_detail_page.会员等级.inner_text()}",
                     "客户基本信息"
                 )
 
             return CustomerDetailResult(
                 success=True,
                 message="进入客户详情页成功",
-                customer_name=customer_name,
-                member_level=member_level
+                customer_name=self.customer_detail_page.客户姓名.inner_text(),
+                member_level=self.customer_detail_page.会员等级.inner_text()
             )
 
         except Exception as e:
@@ -287,7 +308,7 @@ class EmpCustomerFlow:
             )
 
         except Exception as e:
-            # raise RuntimeError(f"创建客户失败: {str(e)}")
+            logger.error(f"创建客户失败: {str(e)}")
             return CustomerResult(
                 success=False,
                 message=f"创建失败: {str(e)}"

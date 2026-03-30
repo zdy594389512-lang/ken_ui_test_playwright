@@ -410,6 +410,40 @@ class 商品编辑页(BasePage):
         except Exception as e:
             logger.error(f"添加不限次卡失败：{str(e)}")
             return False
+
+    def 添加分组(self, group_count: int, group_price: float) -> bool:
+        """
+        添加分组
+        :param group_count: 分组数量
+        :param group_price: 分组价格
+        :return: bool, 是否添加成功
+        """
+        try:
+            logger.info(f"开始添加分组，数量：{group_count}，价格：{group_price}")
+
+            # 点击添加分组按钮
+            self.page.get_by_role("button", name="添加分组").click()
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 填写分组数量
+            self.page.get_by_placeholder("分组数量").click()
+            self.page.get_by_placeholder("分组数量").fill(str(group_count))
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            # 填写分组价格
+            self.page.get_by_placeholder("分组价格").click()
+            self.page.get_by_placeholder("分组价格").fill(str(group_price))
+            self.等待页面稳定()
+            time.sleep(0.5)
+
+            logger.info(f"成功添加分组，数量：{group_count}，价格：{group_price}")
+            return True
+
+        except Exception as e:
+            logger.error(f"添加分组失败：{str(e)}")
+            return False
             return False
 
     def 编辑卡项内容(self, card_config) -> bool:

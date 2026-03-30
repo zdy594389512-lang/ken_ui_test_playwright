@@ -662,3 +662,99 @@ class ProductFlow:
             )
         except Exception as e:
             raise AssertionError(f"商品新增失败-操作异常: {e}") from e
+
+    def create_group_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None, total_count: int = None) -> CreateProductResult:
+        """
+        新增分组任选卡完整流程
+        :param product_info: dict, 包含商品信息
+        :return: CreateProductResult
+        """
+        try:
+            # 选择分组任选卡类型
+            self.product_list_page.选择分组任选卡类型()
+
+            # 填写基本信息
+            self.edit_product_page.填写商品基本信息(
+                product_info,
+                item
+            )
+
+            # 获取分组任选卡配置
+            group_card_config = config.test_data_manage.商品测试数据.分组任选卡配置项
+
+            # 添加分组
+            group_count = group_card_config.分组A总次数
+            group_price = group_card_config.分组A价格
+            add_group_result = self.edit_product_page.添加分组(group_count, group_price)
+            if not add_group_result:
+                logger.warning(f"添加分组失败，数量：{group_count}，价格：{group_price}")
+                return CreateProductResult(
+                    success=False,
+                    message=f"添加分组失败：数量={group_count}, 价格={group_price}",
+                    product_name="",
+                    product_code=""
+                )
+
+            # 添加卡项
+            if card_keywords is None:
+                card_keywords = group_card_config.卡项名称
+
+            if total_count is None:
+                total_count = group_card_config.总次数
+
+            add_card_result = self.edit_product_page.搜索并添加多个卡项_组合卡(
+                keywords=card_keywords,
+                total_count=total_count
+            )
+            if not add_card_result:
+                logger.warning(f"添加分组任选卡项失败，卡项：{card_keywords}")
+                return CreateProductResult(
+                    success=False,
+                    message=f"添加分组任选卡项失败：{card_keywords}",
+                    product_name="",
+                    product_code=""
+                )
+
+            # 编辑卡项内容
+            edit_card_result = self.edit_product_page.编辑卡项内容(group_card_config)
+            if not edit_card_result:
+                logger.warning("编辑卡项内容失败")
+                return CreateProductResult(
+                    success=False,
+                    message="编辑卡项内容失败",
+                    product_name="",
+                    product_code=""
+                )
+
+            # 自动计算平均消耗单价
+            self.page.get_by_role("button", name="计算消耗平均价").click()
+            self.edit_product_page.等待页面稳定()
+            time.sleep(0.5)
+
+            # 赠送优惠券
+            if hasattr(group_card_config, '赠送优惠券') and group_card_config.赠送优惠券:
+                for coupon in group_card_config.赠送优惠券:
+                    gift_coupon_result = self.edit_product_page.赠送优惠券(coupon)
+                    if not gift_coupon_result:
+                        logger.warning(f"赠送优惠券失败，优惠券：{coupon}")
+                        return CreateProductResult(
+                            success=False,
+                            message=f"赠送优惠券失败：{coupon}",
+                            product_name="",
+                            product_code=""
+                        )
+
+
+            # 保存
+            self.page.get_by_role("button", name="保存", exact=True).click()
+
+            self.edit_product_page.等待页面稳定()
+
+            return CreateProductResult(
+                success=True,
+                message="商品新增成功",
+                product_name="",
+                product_code=""
+            )
+        except Exception as e:
+            raise AssertionError(f"商品新增失败-操作异常: {e}") from e

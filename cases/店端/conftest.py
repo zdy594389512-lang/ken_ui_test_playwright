@@ -71,3 +71,23 @@ def customer_flow_fixture(base_shop_flow_fixture):
 
     logger.info("客户模块初始化完成:进入客户")
     yield flow
+
+@pytest.fixture
+def order_flow_fixture(base_shop_flow_fixture):
+
+    from flows.店端.shop_order_flow import ShopOrderFlow
+    flow = ShopOrderFlow(base_shop_flow_fixture.page)
+
+    enter_module_name = "查单"
+
+    _enter_module(base_shop_flow_fixture, enter_module_name)
+
+    # 验证在客户列表页
+    is_on_list = flow.order_list_page.验证在订单列表页()
+
+    if not is_on_list:
+        pytest.skip("未进入查单列表页，跳过查单模块的测试")
+
+    logger.info("查单模块初始化完成:进入查单")
+    yield flow
+

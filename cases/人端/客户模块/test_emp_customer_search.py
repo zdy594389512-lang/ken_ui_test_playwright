@@ -47,7 +47,7 @@ class TestEmpCustomerSearch:
             for customer in search_result.customer_list:
                 found_match = False
                 if (keyword in customer.get("姓名", "") or
-                        keyword in customer.get("电话", "")):
+                        keyword in customer.get("手机号", "")):
                     found_match = True
                 assert found_match, f"查询结果中未找到包含关键字 '{keyword}' 的客户, 实际结果: {customer}"
 

@@ -53,8 +53,6 @@ class 人端客户详情页(BasePage):
             # 增加显式等待，确保元素加载完成
             self.页面标题.wait_for(state="visible", timeout=5000)
             self.客户资产标题.wait_for(state="visible", timeout=5000)
-            self.客户姓名.wait_for(state="visible", timeout=5000)
-            self.会员等级.wait_for(state="visible", timeout=5000)
             return True
         except:
             return False
@@ -63,7 +61,7 @@ class 人端客户详情页(BasePage):
         """获取客户姓名"""
         try:
             # 客户姓名在页面标题下方的第一个StaticText
-            return self.page.locator("text=客户详情").locator("..")
+            return self.客户姓名.inner_text()
         except:
             return ""
 

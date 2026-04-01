@@ -73,13 +73,17 @@ class 人端客户编辑页(BasePage):
     def 验证在编辑客户页(self) -> bool:
         """验证当前在编辑客户页面"""
         try:
-            return self.编辑标题.is_visible(timeout=5000)
+            self.编辑标题.wait_for(state="visible", timeout=5000)
+            return True
         except:
             return False
 
     def 填写客户姓名(self, name: str):
         """填写客户姓名"""
-        self.客户姓名输入框.fill(name)
+        self.客户姓名输入框.clear()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+        self.客户姓名输入框.fill(name,force=True)
 
     def 填写手机号(self, phone: str):
         """填写手机号"""

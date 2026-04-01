@@ -175,7 +175,6 @@ class EmpCustomerFlow:
 
             with allure.step("验证进入客户详情页"):
                 if not self.customer_detail_page.验证在客户详情页():
-                    self.customer_detail_page.page.wait_for_timeout(500)
                     return CustomerDetailResult(
                         success=False,
                         message="未进入客户详情页面"
@@ -184,7 +183,7 @@ class EmpCustomerFlow:
             with allure.step("获取客户信息"):
                 allure.attach(
                     f"客户姓名: {self.customer_detail_page.客户姓名.inner_text()}",
-                    f"会员等级: {self.customer_detail_page.会员等级.inner_text()}",
+                    f"客户等级: {self.customer_detail_page.会员等级.inner_text()}",
                     "客户基本信息"
                 )
 
@@ -351,17 +350,23 @@ class EmpCustomerFlow:
                 # 修改客户姓名
                 if "新姓名" in edit_data:
                     self.customer_edit_page.填写客户姓名(edit_data["新姓名"])
+                    logger.info(f"客户姓名字段更新为: {edit_data['新姓名']}")
 
                 # 修改手机号
                 if "新手机号" in edit_data:
                     self.customer_edit_page.填写手机号(edit_data["新手机号"])
 
+
                 # 修改卡号
                 if "新卡号" in edit_data:
                     self.customer_edit_page.填写卡号(edit_data["新卡号"])
 
+                self.customer_edit_page.等待页面稳定()
+                self.customer_edit_page.page.wait_for_timeout(500)
+
             with allure.step("点击确认修改"):
                 self.customer_edit_page.点击确认修改()
+                logger.info("客户编辑-确认修改,已点击")
 
             with allure.step("验证返回客户详情页"):
                 if not self.customer_detail_page.验证在客户详情页():

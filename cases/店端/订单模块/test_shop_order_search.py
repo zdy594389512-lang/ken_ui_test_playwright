@@ -28,32 +28,37 @@ class TestShopOrderSearch:
 
     def test_search_by_keyword(self):
         excel = case_data_dir / '赋能版-店端-测试数据.xlsx'
-        users = pd.read_excel(excel, sheet_name="订单查询")
-        for user in users.iloc:
-            print(user)
-            keyword = user.get("搜索条件")
+        search_conditions = pd.read_excel(excel, sheet_name="订单查询")
+        for search_condition in search_conditions.iloc:
+            print(search_condition)
+            keyword = search_condition.get("搜索条件")
+            日期筛选 = search_condition.get("日期筛选")
+            开始日期 = search_condition.get("开始日期")
+            搜索类型 = search_condition.get("搜索类型")
             keyword = str(keyword).strip()
-            with allure.step(f"使用关键字 '{keyword}' 查询"):
-                search_result = self.flow.search_order({"关键字": keyword})
 
-                # 断言: 查询流程执行成功
-                assert search_result.success, f"查询成功: {search_result.message}"
+            search_result = self.flow.search_order(search_condition)
 
-                # 业务断言：应该能查到数据
-                assert search_result.order_count > 0, f"关键字 '{keyword}' 查询结果为空，期望至少有一条记录, 实际结果数: {search_result.order_count}"
+            # 断言: 查询流程执行成功
+            assert search_result.success, f"查询成功: {search_result.message}"
 
-                # 业务断言：结果应该匹配查询条件
-                for order in search_result.order_list:
-                    found_match = False
-                    if (keyword in order.get("客户") or
-                            keyword in order.get("手机号")):
-                        found_match = True
-                    assert found_match, f"查询结果中未找到包含关键字 '{keyword}' 的订单, 实际结果: {order}"
+            # 业务断言：应该能查到数据
+            assert search_result.order_count > 0, f"关键字 '{keyword}' 查询结果为空，期望至少有一条记录, 实际结果数: {search_result.order_count}"
 
-                allure.attach(
-                    f"查询关键字: {keyword}\n结果数量: {search_result.order_count}",
-                    "查询结果",
-                    allure.attachment_type.TEXT
-                )
+            # 业务断言：结果应该匹配查询条件
+            for order in search_result.order_list:
+                found_match = False
+                if (keyword in order.get("客户") or
+                        keyword in order.get("手机号")):
+                    found_match = True
+                assert found_match, f"查询结果中未找到包含关键字 '{keyword}' 的订单, 实际结果: {order}"
+
+            allure.attach(
+                f"查询关键字: {keyword}\n结果数量: {search_result.order_count}",
+                "查询结果",
+                allure.attachment_type.TEXT
+            )
+            # with allure.step(f"使用关键字 '{keyword}' 查询"):
+
 
 

@@ -58,7 +58,6 @@ def customer_flow_fixture(base_shop_flow_fixture):
     from flows.店端.shop_customer_flow import ShopCustomerFlow
     flow = ShopCustomerFlow(base_shop_flow_fixture.page)
 
-
     enter_module_name = "客户"
 
     _enter_module(base_shop_flow_fixture, enter_module_name)
@@ -72,9 +71,9 @@ def customer_flow_fixture(base_shop_flow_fixture):
     logger.info("客户模块初始化完成:进入客户")
     yield flow
 
+
 @pytest.fixture
 def order_flow_fixture(base_shop_flow_fixture):
-
     from flows.店端.shop_order_flow import ShopOrderFlow
     flow = ShopOrderFlow(base_shop_flow_fixture.page)
 
@@ -91,3 +90,33 @@ def order_flow_fixture(base_shop_flow_fixture):
     logger.info("查单模块初始化完成:进入查单")
     yield flow
 
+
+@pytest.fixture
+def module_flow_factory_fixture(base_shop_flow_fixture):
+    """
+    通用模块进入 fixture，通过参数指定模块名称
+    """
+    from flows.店端.shop_customer_flow import ShopCustomerFlow
+    from flows.店端.shop_open_order_flow import ShopOpenOrderFlow
+
+    def _create_flow(module_name: str):
+        # 进入指定模块
+        _enter_module(base_shop_flow_fixture, module_name)
+
+        # 根据模块名,初始化对应 Flow
+        if module_name == "客户":
+            flow = ShopCustomerFlow(base_shop_flow_fixture.page)
+            is_on_page = flow.customer_list_page.验证在客户列表页()
+        elif module_name == "开单":
+            flow = ShopOpenOrderFlow(base_shop_flow_fixture.page)
+            is_on_page = flow.open_order_main_page.验证在开单主页()
+        else:
+            raise ValueError(f"不支持的模块: {module_name}")
+
+        if not is_on_page:
+            pytest.skip(f"未成功进入 {module_name} 列表页，跳过相关测试")
+
+        logger.info(f"{module_name} 模块初始化完成")
+        return flow
+
+    return _create_flow

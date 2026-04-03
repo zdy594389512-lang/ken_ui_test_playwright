@@ -8,7 +8,7 @@ from numpy.f2py.crackfortran import true_intent_list
 from config import logger
 from dto_and_enum.订单.order_dto import SearchOrderResult
 from page_objects.店端.主菜单.店端_主页 import 店端主页
-from page_objects.店端.订单.店端_订单列表页 import 店端订单列表页
+from page_objects.店端.查单模块.店端_查单_订单列表页 import 店端_查单_订单列表页
 from utils.manage_api_biz_utils import ManageAPIBizUtils
 
 
@@ -17,7 +17,7 @@ class ShopOrderFlow:
     def __init__(self, page):
         self.page = page
         self.shop_main_page = 店端主页(page)
-        self.order_list_page = 店端订单列表页(page)
+        self.order_list_page = 店端_查单_订单列表页(page)
         self._manage_api_biz_utils = None
 
     @property

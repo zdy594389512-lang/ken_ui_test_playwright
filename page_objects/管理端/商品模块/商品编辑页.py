@@ -100,6 +100,32 @@ class 商品编辑页(BasePage):
                 self.商品编号输入.fill(product_info.get("商品编号2"))
         self.等待页面稳定()
 
+    def 填写储值卡信息(self, product_info):
+        """填写储值卡信息"""
+        if product_info.get("商品名称3"):
+            self.商品名称输入.fill(product_info.get("商品名称3"))
+        if product_info.get("商品编号3"):
+            self.商品编号输入.fill(product_info.get("商品编号3"))
+        if product_info.get("售价"):
+            self.page.get_by_role("spinbutton", name="*售价").click()
+            self.page.get_by_role("spinbutton", name="*售价").fill(product_info.get("售价"))
+        if product_info.get("购买须知"):
+            self.page.get_by_role("textbox", name="购买须知").click()
+            self.page.get_by_role("textbox", name="购买须知").fill(product_info.get("购买须知"))
+        if product_info.get("储值卡商品分类"):
+            self.page.get_by_role("textbox", name="*商品分类").click()
+            self.page.get_by_role("menuitem", name="储值卡").locator("span").click()
+            self.page.get_by_role("menuitem", name=product_info.get("储值卡商品分类")).click()
+        if product_info.get("储值卡类型"):
+            self.page.locator("div").filter(has_text=re.compile(r"^请选择$")).nth(1).get_by_role("img").nth(0).click()
+            self.page.get_by_role("option", name=product_info.get("储值卡类型")).click()
+        if product_info.get("销售开始时间"):
+            self.page.get_by_role("combobox", name="销售开始时间").click()
+            self.page.get_by_role("combobox", name="销售开始时间").fill(product_info.get("销售开始时间"))
+        if product_info.get("销售奖励"):
+            self.page.get_by_role("textbox", name="销售奖励").click()
+            self.page.get_by_role("textbox", name="销售奖励").fill(product_info.get("销售奖励"))
+
     def 添加价格标签(self):
         bqs = config.test_data_manage.商品测试数据.新增产品['添加价格标签']
         for bq in bqs:
@@ -349,17 +375,23 @@ class 商品编辑页(BasePage):
             logger.error(f"添加组合卡失败：{str(e)}")
             return False
 
-    def 搜索并添加多个卡项_不限次卡(self, keywords: list[str]) -> bool:
+    def 搜索并添加多个卡项_不限次卡(self, keywords: list[str], is_prepaid_card: bool = False) -> bool:
         """
         批量搜索并添加多个卡项（不限次卡模式）
         :param keywords: 卡项关键字列表
+        :param is_prepaid_card: 是否是储值卡
         :return: bool, 是否添加成功
         """
         try:
             logger.info(f"开始添加不限次卡，卡项：{keywords}")
 
             # 1. 点击添加卡项按钮
-            self.page.get_by_role("button", name="添加卡项").click()
+            if is_prepaid_card:
+                self.page.get_by_role("button", name="添加指定商品").first.click()
+                logger.info("点击储值卡添加指定商品按钮")
+            else:
+                self.page.get_by_role("button", name="添加卡项").click()
+                logger.info("点击普通添加卡项按钮")
             self.等待页面稳定()
             time.sleep(0.5)
 
@@ -716,6 +748,63 @@ class 商品编辑页(BasePage):
             if hasattr(unlimited_card_config, '卡项三退换单价'):
                 self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(10).click()
                 self.page.locator("div").filter(has_text=re.compile(r"^卡项$")).locator("..").locator("tbody input").nth(10).fill(str(unlimited_card_config.卡项三退换单价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            logger.info("成功编辑不限次卡项内容")
+            return True
+
+        except Exception as e:
+            logger.error(f"编辑不限次卡项内容失败：{str(e)}")
+            return False
+
+    def 储值卡消费权益编辑(self,prepaid_card_config) -> bool:
+        """
+        储值卡消费权益编辑
+        :return: bool, 是否编辑成功
+        """
+        try:
+            logger.info("开始编辑储值卡消费权益")
+
+            #卡项一权益价
+            if hasattr(prepaid_card_config, '卡项一权益价'):
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(0).click()
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(0).fill(str(prepaid_card_config.卡项一权益价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            #卡项一次数
+            if hasattr(prepaid_card_config, '卡项一次数'):
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(1).click()
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(1).fill(str(prepaid_card_config.卡项一次数))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            #卡项二权益价
+            if hasattr(prepaid_card_config, '卡项二权益价'):
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(2).click()
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(2).fill(str(prepaid_card_config.卡项二权益价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            #卡项二次数
+            if hasattr(prepaid_card_config, '卡项二次数'):
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(3).click()
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(3).fill(str(prepaid_card_config.卡项二次数))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            #卡项三权益价
+            if hasattr(prepaid_card_config, '卡项三权益价'):
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(4).click()
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(4).fill(str(prepaid_card_config.卡项三权益价))
+                self.等待页面稳定()
+                time.sleep(0.5)
+
+            #卡项三次数
+            if hasattr(prepaid_card_config, '卡项三次数'):
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(5).click()
+                self.page.get_by_text("消费权益").locator("../..").locator("div").locator("div.el-table__body-wrapper").locator("input").nth(5).fill(str(prepaid_card_config.卡项三次数))
                 self.等待页面稳定()
                 time.sleep(0.5)
 

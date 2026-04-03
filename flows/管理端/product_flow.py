@@ -613,7 +613,7 @@ class ProductFlow:
             # 不限次卡不需要总次数
             add_card_result = self.edit_product_page.搜索并添加多个卡项_不限次卡(
                 keywords=card_keywords,
-                is_prepaid_card=True
+                is_prepaid_card=False
             )
             if not add_card_result:
                 logger.warning(f"添加不限次卡项失败，卡项：{card_keywords}")

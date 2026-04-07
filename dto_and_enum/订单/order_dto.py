@@ -7,4 +7,4 @@ class SearchOrderResult(BaseModel):
     message: str
     order_list: List[Dict[str, str]]
     order_count: int
-    search_conditions: Dict[str, Any]
+    search_conditions: str

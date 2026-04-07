@@ -4,7 +4,7 @@ from config import logger
 from driver.base_page import BasePage
 
 
-class 店端订单列表页(BasePage):
+class 店端_查单_订单列表页(BasePage):
 
     def __init__(self, page):
         super().__init__(page)

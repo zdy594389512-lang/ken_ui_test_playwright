@@ -57,23 +57,23 @@ class ProductFlow:
                 "message": f"进入商品模块失败: {str(e)}"
             }
 
-    def change_product_prod_type(self,prod_type) -> Dict[str, Any]:
-            """
-            进入商品模块
-            :return: dict, 包含 success 和 message 字段
-            """
-            try:
-                self.page.get_by_role("tab", name=prod_type).click()
-                is_on_list = self.product_list_page.验证在商品列表页()
-                return {
-                    "success": is_on_list,
-                    "message": "商品类型切换成功" if is_on_list else "未在商品列表页"
-                }
-            except Exception as e:
-                return {
-                    "success": False,
-                    "message": f"进入商品模块失败: {str(e)}"
-                }
+    def change_product_prod_type(self, prod_type) -> Dict[str, Any]:
+        """
+        进入商品模块
+        :return: dict, 包含 success 和 message 字段
+        """
+        try:
+            self.page.get_by_role("tab", name=prod_type).click()
+            is_on_list = self.product_list_page.验证在商品列表页()
+            return {
+                "success": is_on_list,
+                "message": "商品类型切换成功" if is_on_list else "未在商品列表页"
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"进入商品模块失败: {str(e)}"
+            }
 
     def search_product(self, search_conditions: Dict[str, Any]) -> SearchProductResult:
         """
@@ -86,7 +86,7 @@ class ProductFlow:
             if "配料状态" in search_conditions:
                 items = ['有配料', '无配料']
                 for status in items:
-                  self.product_list_page.选择配料状态(status)
+                    self.product_list_page.选择配料状态(status)
 
             # 选择产品品牌
             if "产品品牌" in search_conditions:
@@ -114,7 +114,7 @@ class ProductFlow:
 
             )
 
-    def search_product_name(self,search_product_name) -> SearchProductResult:
+    def search_product_name(self, search_product_name) -> SearchProductResult:
         try:
 
             self.product_list_page.输入商品名称_价格(search_product_name)
@@ -173,13 +173,13 @@ class ProductFlow:
 
             # 选择是否允许改价
             if "是否允许改价" in search_conditions:
-                items =  config.test_data_manage.商品测试数据.商品查询条件["是否允许改价"]
+                items = config.test_data_manage.商品测试数据.商品查询条件["是否允许改价"]
                 for status in items:
                     self.product_list_page.选择是否允许改价(status)
 
             # 选择小程序展示
             if "小程序展示" in search_conditions:
-                items =  config.test_data_manage.商品测试数据.商品查询条件["小程序展示"]
+                items = config.test_data_manage.商品测试数据.商品查询条件["小程序展示"]
                 for status in items:
                     self.product_list_page.选择小程序展示(status)
 
@@ -217,7 +217,7 @@ class ProductFlow:
 
             )
 
-    def create_product(self,item, product_info: Dict[str, Any]) -> CreateProductResult:
+    def create_product(self, item, product_info: Dict[str, Any]) -> CreateProductResult:
         """
         新增产品完整流程
         :param product_info: dict, 包含产品扩展表
@@ -233,7 +233,7 @@ class ProductFlow:
                 item
             )
 
-            #添加价格标签
+            # 添加价格标签
             self.edit_product_page.添加价格标签()
 
             # 添加可售门店
@@ -242,15 +242,14 @@ class ProductFlow:
             # 添加可耗门店
             self.edit_product_page.添加可耗门店()
             # 添加配料
-            if item =="基础护理":
-              self.edit_product_page.添加配料()
-            #消耗部位
+            if item == "基础护理":
+                self.edit_product_page.添加配料()
+            # 消耗部位
             if item == "基础护理":
                 self.edit_product_page.添加消耗部位()
 
             # 保存
             self.page.get_by_role("button", name="保存", exact=True).click()
-
 
             self.edit_product_page.等待页面稳定()
 
@@ -267,7 +266,6 @@ class ProductFlow:
                 message=f"客户新增失败：{str(e)}",
                 # product_name=product_info.get("商品名称", "")
             )
-
 
     def delete_product(self, product_name: str) -> Dict[str, Any]:
 
@@ -331,7 +329,7 @@ class ProductFlow:
                 "message": f"删除客户失败: {str(e)}"
             }
 
-    def create_times_card(self,item, product_info: Dict[str, Any]) -> CreateProductResult:
+    def create_times_card(self, item, product_info: Dict[str, Any]) -> CreateProductResult:
         """
         新增次卡完整流程
         :param product_info: dict, 包含商品信息
@@ -347,7 +345,7 @@ class ProductFlow:
                 item
             )
 
-            #添加卡项
+            # 添加卡项
             self.edit_product_page.搜索并添加卡项()
 
             # 添加卡项消耗金额
@@ -365,7 +363,7 @@ class ProductFlow:
                 product_code=""
             )
         except Exception as e:
-                raise AssertionError(f"商品新增失败-操作异常: {e}") from e
+            raise AssertionError(f"商品新增失败-操作异常: {e}") from e
 
     def create_combination_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None,
                                 total_count: int = None) -> CreateProductResult:
@@ -404,11 +402,11 @@ class ProductFlow:
                     product_name="",
                     product_code=""
                 )
-            
+
             # 自动计算平均消耗单价
             self.page.get_by_role("button", name="自动计算平均消耗单价").click()
             self.edit_product_page.等待页面稳定()
-            
+
             # self.edit_product_page.搜索并添加多个卡项_组合卡()
             # 添加卡项消耗金额
             # self.edit_product_page.添加卡项消耗金额()
@@ -428,7 +426,7 @@ class ProductFlow:
             raise AssertionError(f"商品新增失败-操作异常: {e}") from e
 
     def create_optional_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None,
-                                total_count: int = None) -> CreateProductResult:
+                             total_count: int = None) -> CreateProductResult:
         """
         新增任选次卡完整流程
         :param product_info: dict, 包含商品信息
@@ -511,7 +509,7 @@ class ProductFlow:
             raise AssertionError(f"商品新增失败-操作异常: {e}") from e
 
     def create_bundle_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None,
-                                total_count: int = None) -> CreateProductResult:
+                           total_count: int = None) -> CreateProductResult:
         """
         新增任选套卡完整流程
         :param product_info: dict, 包含商品信息
@@ -574,7 +572,6 @@ class ProductFlow:
                             product_code=""
                         )
 
-
             # 保存
             self.page.get_by_role("button", name="保存", exact=True).click()
 
@@ -589,7 +586,8 @@ class ProductFlow:
         except Exception as e:
             raise AssertionError(f"商品新增失败-操作异常: {e}") from e
 
-    def create_unlimited_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None) -> CreateProductResult:
+    def create_unlimited_card(self, item: str, product_info: Dict[str, Any],
+                              card_keywords: list[str] = None) -> CreateProductResult:
         """
         新增不限次卡完整流程
         :param product_info: dict, 包含商品信息
@@ -614,7 +612,8 @@ class ProductFlow:
 
             # 不限次卡不需要总次数
             add_card_result = self.edit_product_page.搜索并添加多个卡项_不限次卡(
-                keywords=card_keywords
+                keywords=card_keywords,
+                is_prepaid_card=False
             )
             if not add_card_result:
                 logger.warning(f"添加不限次卡项失败，卡项：{card_keywords}")
@@ -663,7 +662,8 @@ class ProductFlow:
         except Exception as e:
             raise AssertionError(f"商品新增失败-操作异常: {e}") from e
 
-    def create_group_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None, total_count: int = None) -> CreateProductResult:
+    def create_group_card(self, item: str, product_info: Dict[str, Any], card_keywords: list[str] = None,
+                          total_count: int = None) -> CreateProductResult:
         """
         新增分组任选卡完整流程
         :param product_info: dict, 包含商品信息
@@ -744,6 +744,70 @@ class ProductFlow:
                             product_code=""
                         )
 
+            # 保存
+            self.page.get_by_role("button", name="保存", exact=True).click()
+
+            self.edit_product_page.等待页面稳定()
+
+            return CreateProductResult(
+                success=True,
+                message="商品新增成功",
+                product_name="",
+                product_code=""
+            )
+        except Exception as e:
+            raise AssertionError(f"商品新增失败-操作异常: {e}") from e
+
+    def create_prepaid_card(self, product_info: Dict[str, Any], card_keywords: list[str] = None) -> CreateProductResult:
+        """
+        新增储值卡完整流程
+        :param product_info: dict, 包含商品信息
+        :return: CreateProductResult
+        """
+
+        try:
+            # 点击新增按钮
+            self.product_list_page.点击新增按钮()
+
+            # 填写基本信息
+            self.edit_product_page.填写储值卡信息(
+                product_info
+            )
+
+            # 获取储值卡配置
+            prepaid_card_config = config.test_data_manage.商品测试数据.储值卡配置项
+
+            # 添加卡项
+
+            if card_keywords is None:
+                card_keywords = prepaid_card_config.卡项名称
+
+            add_card_result = self.edit_product_page.搜索并添加多个卡项_不限次卡(
+                keywords=card_keywords,
+                is_prepaid_card=True
+            )
+            if not add_card_result:
+                logger.warning(f"添加储值卡项失败，卡项：{card_keywords}")
+                return CreateProductResult(
+                    success=False,
+                    message=f"添加储值卡项失败：{card_keywords}",
+                    product_name="",
+                    product_code=""
+                )
+            # 编辑卡项内容
+            edit_card_result = self.edit_product_page.储值卡消费权益编辑(prepaid_card_config)
+            if not edit_card_result:
+                logger.warning("编辑卡项内容失败")
+                return CreateProductResult(
+                    success=False,
+                    message="编辑卡项内容失败",
+                    product_name="",
+                    product_code=""
+                )
+
+            # 赠送设置
+            self.page.get_by_role("textbox", name="*可选赠送数量").click()
+            self.page.get_by_role("textbox", name="*可选赠送数量").fill(str(prepaid_card_config.赠送数量))
 
             # 保存
             self.page.get_by_role("button", name="保存", exact=True).click()
@@ -756,5 +820,6 @@ class ProductFlow:
                 product_name="",
                 product_code=""
             )
+
         except Exception as e:
             raise AssertionError(f"商品新增失败-操作异常: {e}") from e

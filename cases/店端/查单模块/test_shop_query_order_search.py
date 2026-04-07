@@ -3,9 +3,9 @@ import pytest
 from config import case_data_dir
 import pandas as pd
 
-@allure.feature("店端 - 订单")
+@allure.feature("店端 - 查单模块")
 @allure.story("订单查询")
-class TestShopOrderSearch:
+class TestShopQueryOrderSearch:
 
     @pytest.fixture(autouse=True)
     def setup_flow(self, order_flow_fixture):

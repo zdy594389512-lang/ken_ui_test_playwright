@@ -49,6 +49,7 @@ class ShopOrderFlow:
             # self.page.get_by_text("31", exact=True).nth(1).click()
 
             self.page.get_by_role("textbox", name="客户名称/手机搜索").fill(keyword)
+            self.order_list_page.page.wait_for_timeout(1000)
             self.page.locator("div .el-scrollbar, el-autocomplete-suggestion__wrap").nth(3).wait_for(state="visible", timeout=500)
             result_count= self.page.get_by_role("option", name=keyword).count()
             if result_count>1:

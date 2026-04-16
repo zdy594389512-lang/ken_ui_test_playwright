@@ -198,7 +198,7 @@ class EmpCustomerFlow:
             logger.error(f"查看客户详情失败: {str(e)}")
             return CustomerDetailResult(
                 success=False,
-                message=f"查看详情失败: {str(e)}"
+                message=f"查看客户详情失败: {str(e)}"
             )
 
     def get_customer_assets(self) -> CustomerAssetResult:
@@ -415,3 +415,42 @@ class EmpCustomerFlow:
         except Exception as e:
             logger.error(f"返回客户列表页失败: {str(e)}")
             return False
+
+    def enter_customer_order_menu(self, order_menu_name: str) -> Dict[str, Any]:
+        """
+        在客户详情页，进入操作菜单
+        :param order_menu_name: 开单名称（预约/收银/开卡/消耗/退换/退款。。。）
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            # 根据模块名称点击对应菜单
+            menu_map = {
+                "预约": getattr(self.customer_detail_page, "预约按钮", None),
+                "收银": getattr(self.customer_detail_page, "收银按钮", None),
+                "开卡": getattr(self.customer_detail_page, "开卡按钮", None),
+                "消耗": getattr(self.customer_detail_page, "消耗按钮", None),
+                "退换": getattr(self.customer_detail_page, "退换按钮", None),
+                "退款": getattr(self.customer_detail_page, "退款按钮", None),
+            }
+
+            menu_button_locator = menu_map.get(order_menu_name)
+            if not menu_button_locator:
+                return {
+                    "success": False,
+                    "message": f"未知的模块: {order_menu_name}"
+                }
+            # 点击按钮
+            menu_button_locator.click()
+            self.customer_detail_page.等待页面稳定()
+
+            return {
+                "success": True,
+                "page": self.customer_detail_page.page,
+                "message": f"进入 {order_menu_name} 模块ing"
+            }
+
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"进入 {order_menu_name} 模块失败: {str(e)}"
+            }

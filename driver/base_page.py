@@ -96,7 +96,7 @@ class BasePage:
         """
         try:
             self.page.wait_for_load_state(state)
-            logger.info(f"页面-状态: {state}，已加载完成")
+            logger.debug(f"页面-状态: {state}，已加载完成")
         except Exception as e:
             logger.error(f"等待网络加载状态 '{state}' 时发生异常: {str(e)}")
             # 如果等待失败，至少等待一小段时间让页面稳定

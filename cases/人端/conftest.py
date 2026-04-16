@@ -14,7 +14,6 @@ import pytest
 from config import config, logger, playwright_videos_dir
 
 
-# ========== 移动端设备配置（从 Playwright 复制）==========
 # iPhone 12 配置
 IPHONE_12_CONFIG = {
     "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 14_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1",
@@ -147,3 +146,37 @@ def customer_flow_fixture(base_emp_flow_fixture):
 
     logger.info("客户模块初始化完成:进入客户宝")
     yield flow
+
+
+
+@pytest.fixture
+def module_flow_factory_fixture(base_emp_flow_fixture):
+    """
+    通用模块进入 fixture，通过参数指定模块名称
+    """
+    from flows.人端.emp_customer_flow import EmpCustomerFlow
+
+    def _create_flow(module_name: str):
+        # 进入指定模块
+        _enter_module(base_emp_flow_fixture, module_name)
+
+        # 根据模块名,初始化对应 Flow
+        if module_name == "客户宝":
+            flow = EmpCustomerFlow(base_emp_flow_fixture.page)
+            is_on_page = flow.customer_bao_page.验证在客户宝页()
+        elif module_name == "运营宝":
+            # todo: 实现运营宝模块
+            pass
+            # flow = EmpOpenOrderFlow(base_emp_flow_fixture.page)
+            # is_on_page = flow.open_order_main_page.验证在开单主页()
+            is_on_page = True
+        else:
+            raise ValueError(f"不支持的模块: {module_name}")
+
+        if not is_on_page:
+            pytest.skip(f"未成功进入 {module_name} 模块，跳过相关测试")
+
+        logger.info(f"{module_name} 模块初始化完成")
+        return flow
+
+    return _create_flow

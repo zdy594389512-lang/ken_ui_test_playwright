@@ -11,7 +11,7 @@ import pytest
 from config import logger
 
 
-@allure.feature("店端 - 开单模块")
+@allure.feature("店端 - 开卡模块")
 @allure.story("开卡-基础护理")
 class TestShopOpenOrderJiChuHuLi:
 

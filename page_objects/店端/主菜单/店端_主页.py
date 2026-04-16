@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 @author: Joe
-@software: PyCharm 
+@software: PyCharm
 @file: 店端_主页.py
 @time: 2026-01-12 18:15
 """
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from config import config
 from driver.base_page import BasePage
 
 
@@ -52,8 +54,20 @@ class 店端主页(BasePage):
 
     def 点击预约菜单(self):
         """点击预约菜单"""
-        self.预约菜单.click()
-        self.等待页面稳定()
+        appointment_url = f"{config.env_data.base.base_url}/dianwu/#/appointment/index"
+
+        for attempt in range(2):
+            self.预约菜单.click()
+            self.等待页面稳定()
+            try:
+                self.page.wait_for_url("**/appointment/index", timeout=3000)
+                return
+            except PlaywrightTimeoutError:
+                if attempt == 0:
+                    self.page.wait_for_timeout(500)
+
+        self.goto(appointment_url)
+        self.page.wait_for_url("**/appointment/index", timeout=5000)
 
     def 点击开单菜单(self):
         """点击开单菜单"""

@@ -98,6 +98,7 @@ def module_flow_factory_fixture(base_shop_flow_fixture):
     """
     from flows.店端.shop_customer_flow import ShopCustomerFlow
     from flows.店端.shop_open_order_flow import ShopOpenOrderFlow
+    from flows.店端.shop_schedule_flow import ShopScheduleFlow
 
     def _create_flow(module_name: str):
         # 进入指定模块
@@ -110,6 +111,9 @@ def module_flow_factory_fixture(base_shop_flow_fixture):
         elif module_name == "开单":
             flow = ShopOpenOrderFlow(base_shop_flow_fixture.page)
             is_on_page = flow.open_order_main_page.验证在开单主页()
+        elif module_name == "预约":
+            flow = ShopScheduleFlow(base_shop_flow_fixture.page)
+            is_on_page = flow.schedule_main_page.验证在预约主页()
         else:
             raise ValueError(f"不支持的模块: {module_name}")
 

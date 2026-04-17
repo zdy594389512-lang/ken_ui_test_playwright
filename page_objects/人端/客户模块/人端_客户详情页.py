@@ -27,14 +27,14 @@ class 人端客户详情页(BasePage):
         self.客户状态 = page.get_by_text("有效客户", exact=True)
 
         # 快捷操作按钮
-        self.预约按钮 = page.get_by_text("预约", exact=True)
-        self.收银按钮 = page.get_by_text("收银", exact=True)
-        self.开卡按钮 = page.get_by_text("开卡", exact=True)
-        self.消耗按钮 = page.get_by_text("消耗", exact=True)
-        self.退换按钮 = page.get_by_text("退换", exact=True)
-        self.退款按钮 = page.get_by_text("退款", exact=True)
-        self.跟进按钮 = page.get_by_text("跟进", exact=True)
-        self.核销按钮 = page.get_by_text("核销", exact=True)
+        self.预约按钮 = page.locator(".customer-operation").get_by_text("预约", exact=True)
+        self.收银按钮 = page.locator(".customer-operation").get_by_text("收银", exact=True)
+        self.开卡按钮 = page.locator(".customer-operation").get_by_text("开卡", exact=True)
+        self.消耗按钮 = page.locator(".customer-operation").get_by_text("消耗", exact=True)
+        self.退换按钮 = page.locator(".customer-operation").get_by_text("退换", exact=True)
+        self.退款按钮 = page.locator(".customer-operation").get_by_text("退款", exact=True)
+        self.跟进按钮 = page.locator(".customer-operation").get_by_text("跟进", exact=True)
+        self.核销按钮 = page.locator(".customer-operation").get_by_text("核销", exact=True)
 
         # 客户资产
         self.客户资产标题 = page.locator("#asset").get_by_text("客户资产")

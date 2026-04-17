@@ -447,26 +447,8 @@ class 店端_预约主页(BasePage):
         logger.info("已确认批量取消警告弹窗")
 
     def _打开编辑排班弹窗(self, employee_name: str, target_date: date) -> Locator:
-        date_label = target_date.strftime("%m月%d日")
-        employee_row = self.page.locator(
-            ".schedule-item, .employee-item, .worker-item, tr, .table-row, .left-staff-list > div"
-        ).filter(has=self.page.get_by_text(employee_name, exact=True)).first
-        employee_row.wait_for(state="visible", timeout=10000)
-        employee_row.scroll_into_view_if_needed()
-
-        schedule_cell = employee_row.locator(
-            f"xpath=following::*[(self::td or self::div)][contains(normalize-space(.), '{date_label}') or contains(@title, '{date_label}')][1]"
-        ).first
-
-        if schedule_cell.count() == 0:
-            schedule_cell = self.page.locator(
-                f"//*[contains(normalize-space(.), '{employee_name}')]/following::*[(self::td or self::div)][contains(normalize-space(.), '{date_label}')][1]"
-            ).first
-
-        if schedule_cell.count() == 0:
-            schedule_cell = self.page.locator(
-                ".schedule-cell, td, .calendar-cell, .roster-cell"
-            ).filter(has_text="通班").first
+        row_index = self._获取员工所在行号(employee_name)
+        schedule_cell = self._获取排班单元格(row_index, target_date)
 
         schedule_cell.wait_for(state="visible", timeout=10000)
         schedule_cell.scroll_into_view_if_needed()
@@ -476,5 +458,62 @@ class 店端_预约主页(BasePage):
         dialog = self._获取弹窗("编辑排班")
         dialog.wait_for(state="visible", timeout=10000)
         expect(dialog.locator(".el-dialog__title")).to_contain_text("编辑排班")
-        logger.info(f"已打开编辑排班弹窗，员工: {employee_name}，日期: {date_label}")
+        logger.info(f"已打开编辑排班弹窗，员工: {employee_name}，日期: {target_date.strftime('%m月%d日')}")
         return dialog
+
+    def _获取员工所在行号(self, employee_name: str) -> int:
+        employee_name_locator = self.page.get_by_text(employee_name, exact=True).first
+        employee_name_locator.wait_for(state="visible", timeout=10000)
+        employee_name_locator.scroll_into_view_if_needed()
+
+        employee_rows = self.page.locator(
+            "xpath=//div[contains(@class,'left') or contains(@class,'staff') or contains(@class,'employee')]//*[self::div or self::li][.//text()]"
+        )
+        row_count = employee_rows.count()
+        for index in range(row_count):
+            row = employee_rows.nth(index)
+            try:
+                text = row.inner_text().strip()
+                if employee_name in text:
+                    return index
+            except Exception:
+                continue
+
+        visible_names = self.page.locator("text=/^(驻店3号|驻店1号|广州-仓管-驻店|杨靖|叶巧正|林猫龙|梁智红|陈力平|曲江雁|蒋星|小芳|戴玉娟)$/")
+        visible_count = visible_names.count()
+        for index in range(visible_count):
+            try:
+                if visible_names.nth(index).inner_text().strip() == employee_name:
+                    return index
+            except Exception:
+                continue
+
+        raise AssertionError(f"未找到员工所在行: {employee_name}")
+
+    def _获取排班单元格(self, row_index: int, target_date: date) -> Locator:
+        date_label = target_date.strftime("%m月%d日")
+        date_headers = self.page.locator("text=/^\\d{2}月\\d{2}日$/")
+        header_count = date_headers.count()
+        target_col_index = None
+        for index in range(header_count):
+            try:
+                if date_headers.nth(index).inner_text().strip() == date_label:
+                    target_col_index = index
+                    break
+            except Exception:
+                continue
+
+        row_schedule_cells = self.page.locator(
+            ".schedule-cell, .calendar-cell, .roster-cell, td, .right-panel div"
+        ).filter(has_text=re.compile(r"(通班|早班|晚班|例休)"))
+
+        if target_col_index is not None:
+            visible_cell_count = row_schedule_cells.count()
+            target_index = row_index * max(header_count, 1) + target_col_index
+            if visible_cell_count > target_index:
+                return row_schedule_cells.nth(target_index)
+
+        if row_schedule_cells.count() > row_index:
+            return row_schedule_cells.nth(row_index)
+
+        raise AssertionError(f"未找到排班单元格，行号: {row_index}，日期: {date_label}")

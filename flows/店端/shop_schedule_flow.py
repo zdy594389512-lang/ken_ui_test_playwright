@@ -21,19 +21,24 @@ class ShopScheduleFlow:
     def 批量排班(self, employee_names: list[str], shift_name: str = "通班"):
         """批量排班"""
         self.schedule_main_page.批量排班(employee_names, shift_name)
+        return True
 
     def 复制排班(self, copy_employee_name: str, employee_names: list[str]):
         """复制排班"""
         self.schedule_main_page.复制排班(copy_employee_name, employee_names)
+        return True
 
     def 取消排班(self, employee_name: str):
         """取消排班"""
         self.schedule_main_page.取消排班(employee_name)
+        return True
 
     def 编辑排班(self, employee_name: str, shift_name: str):
         """编辑排班"""
         self.schedule_main_page.编辑排班(employee_name, shift_name)
+        return True
 
     def 批量取消排班(self, row_index: int = 0):
         """批量取消排班"""
         self.schedule_main_page.批量取消排班(row_index)
+        return True

@@ -71,3 +71,12 @@ def customer_flow_fixture(base_manage_flow_fixture):
         pytest.skip("未进入客户列表页，跳过客户模块的测试")
 
     yield flow
+
+@pytest.fixture
+def schedule_flow_fixture(base_manage_flow_fixture):
+    """预约业务 Flow，依赖基础登录并进入设置模块"""
+    from flows.管理端.manage_schedule_flow import ManageScheduleFlow
+
+    flow = ManageScheduleFlow(base_manage_flow_fixture.page)
+    _enter_module(base_manage_flow_fixture, "设置")
+    yield flow

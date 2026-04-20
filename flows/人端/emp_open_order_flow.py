@@ -58,7 +58,7 @@ class EmpOpenOrderFlow:
                     "success": True}
 
         except Exception as e:
-            return {"message": f"添加商品[{product_name}]失败，测试失败", "error": str(e), "success": False}
+            return {"message": f"添加商品[{product_name}]失败，测试失败，错误信息：{str(e)}", "success": False}
 
     def submit_from_order_init_page(self):
         try:

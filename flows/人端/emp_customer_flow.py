@@ -443,6 +443,7 @@ class EmpCustomerFlow:
             menu_button_locator.click()
             self.customer_detail_page.等待页面稳定()
 
+            logger.info(f"进入 {order_menu_name} 模块ing")
             return {
                 "success": True,
                 "page": self.customer_detail_page.page,

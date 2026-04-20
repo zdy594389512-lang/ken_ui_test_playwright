@@ -53,7 +53,7 @@ class 人端_开卡_起始页(BasePage):
         try:
             self.添加商品.click()
             self.等待页面稳定()
-            pass
+            return True
         except Exception as e:
             return False
 

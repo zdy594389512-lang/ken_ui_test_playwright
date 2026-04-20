@@ -29,21 +29,25 @@ class 管理端主页(BasePage):
         self.知识库菜单 = page.get_by_role("menuitem", name="知识库")
 
     def 点击客户菜单(self):
-        """点击客户菜单，进入客户模块"""
         self.客户菜单.click()
         self.等待页面稳定()
 
     def 点击总览菜单(self):
-        """点击总览菜单"""
         self.总览菜单.click()
         self.page.wait_for_load_state("networkidle")
 
+    def 点击预约菜单(self):
+        self.预约菜单.click()
+        self.等待页面稳定()
+
+    def 点击设置菜单(self):
+        self.设置菜单.click()
+        self.等待页面稳定()
+
     def 验证在主页(self):
-        """验证当前在主页"""
         self.page.wait_for_url("**/dashboard/*")
         return True
 
     def 点击商品菜单(self):
-        """点击商品菜单，进入商品模块"""
         self.商品菜单.click()
         self.等待页面稳定()

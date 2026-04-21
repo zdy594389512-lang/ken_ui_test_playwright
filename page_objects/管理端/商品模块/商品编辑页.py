@@ -135,39 +135,48 @@ class 商品编辑页(BasePage):
             self.page.get_by_role("cell", name="0").get_by_placeholder("请输入价格").click()
             self.page.get_by_role("cell", name="0").get_by_placeholder("请输入价格").fill(bq.价格)
 
+    def _获取当前弹窗(self):
+        """获取当前可见弹窗，用于在弹窗内执行查询和选择。"""
+        dialog = self.page.locator(".el-dialog:visible").last
+        dialog.wait_for(state="visible")
+        return dialog
+
+    def _弹窗内查询并添加(self, keyword: str):
+        """在当前弹窗内按关键字查询并点击对应行的添加按钮。"""
+        dialog = self._获取当前弹窗()
+        search_input = dialog.locator(
+            "input[placeholder*='关键字'], input[placeholder*='请输入']"
+        ).first
+        search_input.wait_for(state="visible")
+        search_input.click()
+        search_input.clear()
+        search_input.fill(keyword)
+        dialog.get_by_role("button", name="查询").click()
+        result_row = dialog.get_by_role("row").filter(has_text=keyword).first
+        result_row.wait_for(state="visible")
+        result_row.get_by_role("button").last.click()
+
     def 添加可售门店(self):
         shopNames = config.test_data_manage.商品测试数据.新增产品['可售门店']
         self.page.locator("div").filter(has_text=re.compile(r"^限定可销售门店 添加门店$")).get_by_role("button").click()
         for shopName in shopNames:
-            self.page.get_by_role("textbox", name="关键字").click()
-            self.page.get_by_role("textbox", name="关键字").clear()
-            self.page.get_by_role("textbox", name="关键字").fill(shopName)
-            self.page.get_by_role("button", name="查询").click()
-            self.page.get_by_role("row", name=shopName).get_by_role("button").click()
-        self.page.get_by_role("button", name="确认").click()
+            self._弹窗内查询并添加(shopName)
+        self._获取当前弹窗().get_by_role("button", name="确认").click()
 
     def 添加可耗门店(self):
         shopNames = config.test_data_manage.商品测试数据.新增产品['可耗门店']
         self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店$")).locator("..").get_by_role("button").click()
         # self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店添加门店$")).get_by_role("button").click()
         for shopName in shopNames:
-            self.page.get_by_role("textbox", name="关键字").click()
-            self.page.get_by_role("textbox", name="关键字").clear()
-            self.page.get_by_role("textbox", name="关键字").fill(shopName)
-            self.page.get_by_role("button", name="查询").click()
-            self.page.locator("div").filter(has_text=re.compile(r"^限定可消耗门店$")).locator("..").get_by_role("row", name=shopName).get_by_role("button").click()
-        self.page.get_by_role("button", name="确认").click()
+            self._弹窗内查询并添加(shopName)
+        self._获取当前弹窗().get_by_role("button", name="确认").click()
 
     def 添加配料(self):
         productNames = config.test_data_manage.商品测试数据.新增产品['添加配料']
         self.page.get_by_role("button", name="添加配料").click()
         for productName in productNames:
-            self.page.get_by_role("textbox", name="关键字").click()
-            self.page.get_by_role("textbox", name="关键字").clear()
-            self.page.get_by_role("textbox", name="关键字").fill(productName)
-            self.page.get_by_role("button", name="查询").click()
-            self.page.get_by_role("row", name=productName).get_by_role("button").click()
-        self.page.get_by_role("button", name="确认").click()
+            self._弹窗内查询并添加(productName)
+        self._获取当前弹窗().get_by_role("button", name="确认").click()
 
     def 添加消耗部位(self):
         bws = config.test_data_manage.商品测试数据.新增产品['消耗部位']

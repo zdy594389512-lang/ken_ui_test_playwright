@@ -32,7 +32,7 @@ class TestManageScheduleStaff:
         allure.attach(
             f"当前URL: {self.flow.page.url}",
             "员工排班页面初始化信息",
-            allure.attachment_type.TEXT
+            allure.attachment_type.TEXT,
         )
         assert self.flow.schedule_home_page.验证在员工排班页面(), "当前页面未看到员工排班入口或标题"
         assert self.flow.schedule_home_page.验证已选门店(schedule_data["门店"]), (
@@ -44,6 +44,51 @@ class TestManageScheduleStaff:
         schedule_data = config.test_data_manage.预约测试数据.员工排班
         result = self.flow.批量排班(
             employee_names=schedule_data["服务人员"],
-            shift_name=schedule_data["班次"]
+            shift_name=schedule_data["班次"],
+        )
+        assert result["success"], result["message"]
+
+    @allure.title("复制排班")
+    def test_copy_schedule(self):
+        copy_schedule_data = config.test_data_manage.预约测试数据.复制排班
+        result = self.flow.复制排班(
+            copy_employee_name=copy_schedule_data["复制对象"],
+            employee_names=copy_schedule_data["服务人员"],
+        )
+        assert result["success"], result["message"]
+
+    @allure.title("编辑排班")
+    def test_edit_schedule(self):
+        edit_schedule_data = config.test_data_manage.预约测试数据.编辑排班
+        result = self.flow.编辑排班(
+            employee_name=edit_schedule_data["员工"],
+            shift_name=edit_schedule_data["班次"],
+        )
+        assert result["success"], result["message"]
+
+    @allure.title("取消排班")
+    def test_cancel_schedule(self):
+        cancel_schedule_data = config.test_data_manage.预约测试数据.取消排班
+        result = self.flow.取消排班(
+            employee_name=cancel_schedule_data["员工"],
+        )
+        assert result["success"], result["message"]
+
+    @allure.title("批量取消排班")
+    def test_batch_cancel_schedule(self):
+        batch_cancel_data = config.test_data_manage.预约测试数据.批量取消排班
+        result = self.flow.批量取消排班(
+            row_index=batch_cancel_data["操作行号"],    
+        )
+        assert result["success"], result["message"]
+
+    @allure.title("导入排班")
+    def test_import_schedule(self):
+        import_schedule_data = config.test_data_manage.预约测试数据.导入排班
+        result = self.flow.导入排班(
+            file_path=import_schedule_data["文件路径"],
+            expected_total=import_schedule_data["预期总数"],
+            expected_success=import_schedule_data["预期成功数"],
+            expected_failed=import_schedule_data["预期失败数"],
         )
         assert result["success"], result["message"]

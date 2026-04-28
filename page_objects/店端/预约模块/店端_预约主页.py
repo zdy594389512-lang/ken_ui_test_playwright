@@ -447,19 +447,132 @@ class 店端_预约主页(BasePage):
         logger.info("已确认批量取消警告弹窗")
 
     def _打开编辑排班弹窗(self, employee_name: str, target_date: date) -> Locator:
-        row_index = self._获取员工所在行号(employee_name)
-        schedule_cell = self._获取排班单元格(row_index, target_date)
-
-        schedule_cell.wait_for(state="visible", timeout=10000)
-        schedule_cell.scroll_into_view_if_needed()
-        schedule_cell.click(force=True)
-        self.page.wait_for_timeout(500)
-
         dialog = self._获取弹窗("编辑排班")
-        dialog.wait_for(state="visible", timeout=10000)
-        expect(dialog.locator(".el-dialog__title")).to_contain_text("编辑排班")
-        logger.info(f"已打开编辑排班弹窗，员工: {employee_name}，日期: {target_date.strftime('%m月%d日')}")
-        return dialog
+        last_error = None
+
+        for attempt in range(3):
+            try:
+                self._点击员工当天排班单元格(employee_name, target_date, attempt)
+                dialog.wait_for(state="visible", timeout=3000)
+                expect(dialog.locator(".el-dialog__title")).to_contain_text("编辑排班")
+                logger.info(f"已打开编辑排班弹窗，员工: {employee_name}，日期: {target_date.strftime('%m月%d日')}")
+                return dialog
+            except Exception as e:
+                last_error = e
+                logger.warning(
+                    f"第 {attempt + 1} 次打开编辑排班弹窗失败，员工: {employee_name}，日期: {target_date.strftime('%m月%d日')}，原因: {e}"
+                )
+                self.page.wait_for_timeout(500)
+
+        raise AssertionError(
+            f"打开编辑排班弹窗失败，员工: {employee_name}，日期: {target_date.strftime('%Y-%m-%d')}，最后错误: {last_error}"
+        ) from last_error
+
+    def _点击员工当天排班单元格(self, employee_name: str, target_date: date, attempt: int = 0):
+        schedule_cell = self._获取员工当天排班单元格(employee_name, target_date)
+        if schedule_cell is not None:
+            schedule_cell.wait_for(state="visible", timeout=5000)
+            schedule_cell.scroll_into_view_if_needed()
+            if attempt == 0:
+                schedule_cell.click(force=True)
+            elif attempt == 1:
+                schedule_cell.dblclick(force=True)
+            else:
+                schedule_cell.click(force=True)
+                self.page.wait_for_timeout(200)
+                schedule_cell.dblclick(force=True)
+            self.page.wait_for_timeout(500)
+            return
+
+        self._按坐标点击员工当天排班单元格(employee_name, target_date, attempt)
+
+    def _获取员工当天排班单元格(self, employee_name: str, target_date: date) -> Locator | None:
+        employee_text = self.page.get_by_text(employee_name, exact=True).first
+        employee_text.wait_for(state="visible", timeout=10000)
+        employee_text.scroll_into_view_if_needed()
+
+        date_label = target_date.strftime("%m月%d日")
+        date_header = self.page.get_by_text(date_label, exact=True).first
+        date_header.wait_for(state="visible", timeout=10000)
+        date_header.scroll_into_view_if_needed()
+
+        employee_box = employee_text.bounding_box()
+        header_box = date_header.bounding_box()
+        if not employee_box or not header_box:
+            return None
+
+        target_x = header_box["x"] + (header_box["width"] / 2)
+        target_y = employee_box["y"] + (employee_box["height"] / 2)
+        column_tolerance = max(header_box["width"], 40)
+        row_tolerance = max(employee_box["height"] * 1.6, 48)
+
+        candidate_blocks = self.page.locator("text=/^(通班|早班|晚班|例休)$/")
+        best_block = None
+        best_score = None
+
+        for index in range(candidate_blocks.count()):
+            block = candidate_blocks.nth(index)
+            try:
+                block_box = block.bounding_box()
+            except Exception:
+                block_box = None
+
+            if not block_box:
+                continue
+
+            center_x = block_box["x"] + (block_box["width"] / 2)
+            center_y = block_box["y"] + (block_box["height"] / 2)
+
+            if abs(center_x - target_x) > column_tolerance:
+                continue
+            if abs(center_y - target_y) > row_tolerance:
+                continue
+
+            score = abs(center_x - target_x) + (abs(center_y - target_y) * 2)
+            if best_score is None or score < best_score:
+                best_score = score
+                best_block = block
+
+        if best_block is not None:
+            logger.info(
+                f"已定位员工当天排班块，员工: {employee_name}，日期: {date_label}，匹配分数: {best_score:.1f}"
+            )
+            return best_block
+
+        logger.warning(f"未通过文本班次块定位到排班单元格，将回退坐标点击，员工: {employee_name}，日期: {date_label}")
+        return None
+
+    def _按坐标点击员工当天排班单元格(self, employee_name: str, target_date: date, attempt: int = 0):
+        employee_text = self.page.get_by_text(employee_name, exact=True).first
+        employee_text.wait_for(state="visible", timeout=10000)
+        employee_text.scroll_into_view_if_needed()
+
+        date_label = target_date.strftime("%m月%d日")
+        date_header = self.page.get_by_text(date_label, exact=True).first
+        date_header.wait_for(state="visible", timeout=10000)
+        date_header.scroll_into_view_if_needed()
+
+        employee_box = employee_text.bounding_box()
+        header_box = date_header.bounding_box()
+        if not employee_box or not header_box:
+            raise AssertionError(f"无法获取员工[{employee_name}]或日期[{date_label}]的位置坐标")
+
+        click_x = header_box["x"] + (header_box["width"] / 2)
+        click_y = employee_box["y"] + (employee_box["height"] / 2)
+
+        if attempt == 1:
+            self.page.mouse.dblclick(click_x, click_y)
+        elif attempt >= 2:
+            self.page.mouse.click(click_x, click_y)
+            self.page.wait_for_timeout(200)
+            self.page.mouse.dblclick(click_x, click_y)
+        else:
+            self.page.mouse.click(click_x, click_y)
+
+        logger.info(
+            f"已按坐标点击员工当天排班区域，员工: {employee_name}，日期: {date_label}，坐标: ({click_x:.1f}, {click_y:.1f})"
+        )
+        self.page.wait_for_timeout(500)
 
     def _获取员工所在行号(self, employee_name: str) -> int:
         employee_name_locator = self.page.get_by_text(employee_name, exact=True).first

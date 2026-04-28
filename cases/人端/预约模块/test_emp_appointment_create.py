@@ -49,12 +49,17 @@ class TestEmpAppointmentCreate:
         测试后置：删除测试创建的预约
         """
         pass
+
+    @allure.title("测试人端-新增预约")
     def test_emp_appointment_create(self,check_and_cleanup):
         """测试新增预约"""
         global appointment_data
 
         customer_name = appointment_data['客户姓名']
         product_name = appointment_data['预约项目']
+
+        with allure.step("未完成预约流程"):
+            pass
 
         # with allure.step("选择预约日期"):
         #     date_data = appointment_data.get('预约日期', {})

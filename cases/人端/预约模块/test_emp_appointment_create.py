@@ -10,11 +10,11 @@ import time
 import allure
 import pytest
 
-from config import config
+from config import config, logger
 from flows.人端.emp_appointmentF_fow import EmpAppointmentFlow
 
 # 测试数据
-appointment_data = config.test_data_emp.开单测试数据.开卡.基础护理
+appointment_data = config.test_data_emp.预约测试数据.新增预约
 
 
 @allure.feature("人端 - 预约模块")
@@ -42,7 +42,52 @@ class TestEmpAppointmentCreate:
         if not result_order_init_page["success"]:
             pytest.skip(f"未进入预约-起始页：{result_order_init_page['message']}")
 
-    def test_emp_appointment_create(self):
-
-        time.sleep(3)
+    @pytest.fixture
+    def check_and_cleanup(self):
+        """
+        测试前置：检查预约是否已存在
+        测试后置：删除测试创建的预约
+        """
         pass
+
+    @allure.title("测试人端-新增预约")
+    def test_emp_appointment_create(self,check_and_cleanup):
+        """测试新增预约"""
+        global appointment_data
+
+        customer_name = appointment_data['客户姓名']
+        product_name = appointment_data['预约项目']
+
+        with allure.step("未完成预约流程"):
+            pass
+
+        # with allure.step("选择预约日期"):
+        #     date_data = appointment_data.get('预约日期', {})
+        #     res_select_date = self.flow_emp_appointment.select_appointment_date(
+        #         date_data.get('年', '2026'),
+        #         date_data.get('月', '04'),
+        #         date_data.get('日', '18')
+        #     )
+        #     assert res_select_date['success'], f"选择预约日期失败：{res_select_date['message']}"
+
+        # with allure.step("选择服务人员"):
+        #     res_select_employee = self.flow_emp_appointment.select_service_employee(
+        #         employee_name=appointment_data.get('服务人员'),
+        #         duration=appointment_data.get('服务时长', '1.0小时')
+        #     )
+        #     assert res_select_employee['success'], f"选择服务人员失败：{res_select_employee['message']}"
+
+        # with allure.step("设置预约人数"):
+        #     people_count = appointment_data.get('预约人数', 1)
+        #     res_set_count = self.flow_emp_appointment.set_appointment_people_count(people_count)
+        #     assert res_set_count['success'], f"设置预约人数失败：{res_set_count['message']}"
+        #
+        # with allure.step("选择预约项目"):
+        #     res_select_product = self.flow_emp_appointment.select_appointment_product(product_name)
+        #     assert res_select_product['success'], f"选择预约项目失败：{res_select_product['message']}"
+        #
+        # with allure.step("提交预约"):
+        #     res_submit = self.flow_emp_appointment.submit_appointment()
+        #     # 暂时只验证提交操作执行了，不强制要求成功页面出现
+        #     # 因为可能有弹窗提示或其他交互
+        #     logger.info(f"提交预约结果：{res_submit}")

@@ -50,7 +50,8 @@ class TestShopOpenOrderJiChuHuLi:
         """
         pass
 
-    def test_check_and_cleanup(self, check_and_cleanup):
+    @allure.title("测试人端-开卡订单（基础护理）")
+    def test_open_order_ji_chu_hu_li(self, check_and_cleanup):
         """测试开卡 - 基础护理"""
         global open_order_data
         product_name = open_order_data['开卡商品']

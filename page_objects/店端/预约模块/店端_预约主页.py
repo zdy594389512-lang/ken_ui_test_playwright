@@ -131,18 +131,17 @@ class 店端_预约主页(BasePage):
         )
 
     def 批量取消排班(self, row_index: int = 0):
-        """批量取消排班：选择第一行今明两天后提交"""
+        """批量取消排班：选择指定行今天的排班后提交"""
         today = date.today()
-        tomorrow = today + timedelta(days=1)
 
         self.进入排班页()
         self._进入批量取消模式()
-        self._选择批量取消日期单元格(row_index, [today, tomorrow])
+        self._选择批量取消日期单元格(row_index, [today])
         self._点击取消排班按钮()
         self._处理警告弹窗()
 
         logger.info(
-            f"批量取消排班完成，行号: {row_index}，日期: {[today.strftime('%Y-%m-%d'), tomorrow.strftime('%Y-%m-%d')]}"
+            f"批量取消排班完成，行号: {row_index}，日期: {[today.strftime('%Y-%m-%d')]}"
         )
 
     def _获取弹窗(self, title_text: str) -> Locator:

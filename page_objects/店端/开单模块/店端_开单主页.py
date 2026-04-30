@@ -46,31 +46,22 @@ class 店端_开单主页(BasePage):
     def search_and_select_customer(self, customer_keyword: str):
         """在开单页搜索并选中客户。"""
         self.customer_search_container.wait_for(state="visible")
-        self.customer_search_container.click()
         self.customer_search_input.wait_for(state="visible")
-        self.customer_search_input.fill("")
+        self.customer_search_input.click()
         self.customer_search_input.fill(customer_keyword)
         self.customer_search_input.press("Enter")
         self.page.wait_for_timeout(300)
-
-        option_candidates = [
-            self.page.locator(".el-select-dropdown:visible .el-select-dropdown__item").filter(has_text=customer_keyword).first,
-            self.page.locator(".el-autocomplete-suggestion:visible li").filter(has_text=customer_keyword).first,
-            self.page.locator(".el-popper:visible").get_by_text(customer_keyword, exact=False).first,
-            self.page.locator("body").get_by_text(customer_keyword, exact=False).last,
-        ]
-
-        for option in option_candidates:
-            try:
-                option.wait_for(state="visible", timeout=2000)
-                option.click()
-                self.page.wait_for_timeout(300)
-                logger.info(f"开单页已选中客户: {customer_keyword}")
-                return
-            except PlaywrightTimeoutError:
-                continue
-
-        raise AssertionError(f"开单页未找到客户搜索结果: {customer_keyword}")
+        customer_dropdown = self.page.locator(".el-select__popper:visible").filter(
+            has_text=customer_keyword
+        ).last
+        customer_dropdown.wait_for(state="visible", timeout=5000)
+        customer_option = customer_dropdown.locator(
+            ".el-select-dropdown__item:not([style*='display: none'])"
+        ).filter(has_text=customer_keyword).first
+        customer_option.wait_for(state="visible", timeout=5000)
+        customer_option.click()
+        self.等待页面稳定()
+        logger.info(f"开单页已选中客户: {customer_keyword}")
 
     def search_product_and_add_to_order(self, product_name: str):
         """在右侧开单内容区域搜索商品并点击 + 添加。"""

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-@author: Joe
-@software: PyCharm 
+@author: Ken
+@software: PyCharm
 @file: shop_open_order_flow.py
-@time: 2026-04-03 10:55
+@time: 2026-04-03
 """
 from page_objects.店端.主菜单.店端_主页 import 店端主页
 from page_objects.店端.开单模块.店端_开单主页 import 店端_开单主页
@@ -21,3 +21,36 @@ class ShopOpenOrderFlow:
     def switch_open_order_type(self, order_type: str):
         """切换开单类型"""
         self.open_order_main_page.切换开单类型(order_type)
+
+    def select_customer_for_open_order(self, customer_keyword: str):
+        """在开单页搜索并选择客户。"""
+        self.open_order_main_page.search_and_select_customer(customer_keyword)
+
+    def search_product_add_and_settle(self, product_name: str):
+        """搜索开卡商品，添加后进入开卡结算页。"""
+        self.open_order_main_page.search_product_add_and_settle(product_name)
+
+    def whole_order_pay_by_wechat(self):
+        """开卡结算页整单微信支付。"""
+        self.open_order_main_page.whole_order_pay_by_wechat()
+
+    def add_employee_performance(self, sales_employee: str = None, service_employee: str = None):
+        """开卡结算页添加员工业绩。"""
+        self.open_order_main_page.add_employee_performance(sales_employee, service_employee)
+
+    def fill_order_remark(self, order_remark: str):
+        """开卡结算页填写单据备注。"""
+        self.open_order_main_page.fill_order_remark(order_remark)
+
+    def confirm_cashier_and_assert_order_detail(
+            self,
+            customer_name: str = None,
+            product_name: str = None,
+            order_remark: str = None,
+    ):
+        """开卡结算页确认收银并断言订单明细。"""
+        self.open_order_main_page.confirm_cashier_and_assert_order_detail(customer_name, product_name, order_remark)
+
+    def revoke_open_card_order(self):
+        """订单明细页撤销开卡单。"""
+        self.open_order_main_page.revoke_open_card_order()

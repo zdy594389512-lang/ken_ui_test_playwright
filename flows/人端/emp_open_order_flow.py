@@ -51,7 +51,7 @@ class EmpOpenOrderFlow:
             # 已添加的商品数量
             selected_product_num = self.open_order_add_product_page.获取已选产品的数目()
 
-            # 点击确定 -> 返回开卡-起始页
+            # 如果不是促销卡-任选套卡，则：点击确定 -> 返回 开卡-起始页
             self.open_order_add_product_page.点击确定按钮()
 
             return {"product_type": product_type, "price": price, "selected_product_num": selected_product_num,

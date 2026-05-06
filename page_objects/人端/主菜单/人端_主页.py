@@ -29,6 +29,9 @@ class 人端主页(BasePage):
         self.消费业绩 = page.locator("text=消费业绩（元）")
         self.消耗业绩 = page.locator("text=消耗业绩（元）")
 
+        # 主页功能区域
+        self.预约管理按钮 = page.get_by_text("预约管理",exact=True)
+
     def 验证在主页(self) -> bool:
         """验证当前在主页"""
         self.等待页面稳定()
@@ -57,4 +60,9 @@ class 人端主页(BasePage):
     def 点击我的(self):
         """点击我的"""
         self.我的按钮.click()
+        self.等待页面稳定()
+
+    def 点击预约管理(self):
+        """点击预约管理"""
+        self.预约管理按钮.click()
         self.等待页面稳定()

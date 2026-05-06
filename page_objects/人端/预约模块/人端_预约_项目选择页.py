@@ -113,19 +113,9 @@ class 人端_预约_项目选择页(BasePage):
             self.确定按钮.click()
             self.等待页面稳定()
         except Exception as e:
-            logger.warning(f"常规点击确定失败: {e}，尝试使用 JavaScript")
-            # 使用 JavaScript 点击
-            self.page.evaluate("""
-                () => {
-                    const btn = document.querySelector('#select-apt-product ons-button');
-                    if (btn) {
-                        btn.click();
-                        return true;
-                    }
-                    return false;
-                }
-            """)
-            self.page.wait_for_timeout(500)
+            logger.error(f"常规点击确定失败: {e}")
+            raise e
+
 
     def 点击返回(self):
         """点击返回按钮"""

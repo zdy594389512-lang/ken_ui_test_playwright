@@ -11,7 +11,7 @@ import allure
 import pytest
 
 from config import config, logger
-from flows.人端.emp_appointmentF_fow import EmpAppointmentFlow
+from flows.人端.emp_appointment_fow import EmpAppointmentFlow
 
 # 测试数据
 appointment_data = config.test_data_emp.预约测试数据.新增预约
@@ -58,15 +58,13 @@ class TestEmpAppointmentCreate:
         customer_name = appointment_data['客户姓名']
         product_name = appointment_data['预约项目']
 
-        with allure.step("未完成预约流程"):
-            pass
-
         with allure.step("选择预约日期"):
-            # 获取当前日期的3天后
+            day_delay = 0
+            # 获取当前日期的n天后
             from datetime import datetime, timedelta
 
-            # 获取当前日期 + 3 天
-            future_date = datetime.now() + timedelta(days=3)
+            # 获取当前日期 + n 天
+            future_date = datetime.now() + timedelta(days=day_delay)
 
             # 分别提取年、月、日为整数
             year = str(future_date.year)

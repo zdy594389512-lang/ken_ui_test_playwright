@@ -130,22 +130,6 @@ class 人端_预约_服务人员选择页(BasePage):
                 logger.info(f"成功选择服务人员: {人员姓名}")
                 return True
 
-
-            # 遍历所有匹配的元素，找到可见的那个
-            for i in range(count):
-                try:
-                    元素 = 人员文本.nth(i)
-                    # 尝试滚动到元素并点击
-                    元素.scroll_into_view_if_needed()
-                    self.page.wait_for_timeout(300)
-                    元素.click()
-                    self.page.wait_for_timeout(500)
-                    # 判断选项被勾选 :等待icon被选中了
-                    元素.locator("i[ng-show='p.select']:not(.ng-hide)").wait_for()
-                    logger.info(f"成功选择服务人员: {人员姓名}")
-                    return True
-                except Exception as e:
-                    continue
         except Exception as e:
             logger.error(f"选择服务人员失败: {e}")
             return False

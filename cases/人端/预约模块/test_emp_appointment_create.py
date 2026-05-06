@@ -59,7 +59,7 @@ class TestEmpAppointmentCreate:
         product_name = appointment_data['预约项目']
 
         with allure.step("选择预约日期"):
-            day_delay = 0
+            day_delay = 1
             # 获取当前日期的n天后
             from datetime import datetime, timedelta
 
@@ -97,6 +97,6 @@ class TestEmpAppointmentCreate:
 
         with allure.step("提交预约"):
             res_submit = self.flow_emp_appointment.submit_appointment()
-            # 暂时只验证提交操作执行了，不强制要求成功页面出现
-            # 因为可能有弹窗提示或其他交互
+            # 验证了预约成功和客户宝跳转
+            assert res_submit['success'], f"预约失败：{res_submit['message']}"
             logger.info(f"提交预约结果：{res_submit}")

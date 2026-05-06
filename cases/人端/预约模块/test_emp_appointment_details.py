@@ -2,7 +2,7 @@
 """
 @author: Joe
 @software: PyCharm 
-@file: test_emp_appointment_details.py.py
+@file: test_emp_appointment_details.py
 @time: 2026-05-06 14:04
 """
 import json
@@ -55,12 +55,13 @@ class TestEmpAppointmentDetails:
         with allure.step("在预约管理起始页 选择预约单"):
             res_1_appointment = self.flow_emp_appointment_management.在预约管理起始页选择1个预约单(
                 product_name=product_name)
-            if not res_1_appointment['success']:
-                pytest.skip(f"在预约管理起始页 选择预约单 失败，错误信息：{res_1_appointment['message']}")
-            else:
-                allure.attach(res_1_appointment['message'], name="选择预约单信息概览",
-                              attachment_type=allure.attachment_type.TEXT)
+            assert res_1_appointment[
+                'success'], f"在预约管理起始页 选择预约单 失败，错误信息：{res_1_appointment['message']}"
+
+            allure.attach(res_1_appointment['message'], name="选择预约单信息概览",
+                          attachment_type=allure.attachment_type.TEXT)
 
         with allure.step("在详情页 获取 预约详情"):
-            appointment_details = self.flow_emp_appointment_management.在预约详情页获取预约详情()
-            allure.attach(str(appointment_details), name="预约详情", attachment_type=allure.attachment_type.TEXT)
+            res_appointment_details = self.flow_emp_appointment_management.在预约详情页获取预约详情()
+            assert res_appointment_details['success'], f"在预约详情页 获取 预约详情 失败，错误信息：{res_appointment_details['message']}"
+            allure.attach(res_appointment_details['message'], name="预约详情", attachment_type=allure.attachment_type.TEXT)

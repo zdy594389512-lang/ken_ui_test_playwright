@@ -24,6 +24,10 @@ class 人端_预约管理_起始页(BasePage):
         # 时间表区域
         self.时间表区域 = page.locator(".table_right")
 
+        # 取消预约弹窗区域
+        self.取消预约弹窗区域_内容 = page.get_by_text("取消成功",exact=True)
+        self.取消预约弹窗区域_关闭按钮 = self.取消预约弹窗区域_内容.locator("..").get_by_text("关闭",exact=True)
+
     def 验证在预约管理起始页(self) -> bool:
         """验证当前在预约管理起始页"""
         self.等待页面稳定()
@@ -70,3 +74,8 @@ class 人端_预约管理_起始页(BasePage):
 
         except Exception as e:
             return {"message": str(e), "success": False}
+
+    def 点击关闭取消预约弹窗(self):
+        """点击关闭取消预约弹窗"""
+        self.取消预约弹窗区域_关闭按钮.click()
+        self.等待页面稳定()

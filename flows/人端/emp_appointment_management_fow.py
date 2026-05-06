@@ -33,3 +33,17 @@ class EmpAppointmentManagementFlow:
 
     def 在预约详情页获取预约详情(self)->Dict:
         return self.appointment_management_details_page.获取预约详情()
+
+    def 在预约详情页点击取消预约(self):
+        try:
+            self.appointment_management_details_page.点击取消预约()
+            self.appointment_management_details_page.选择预约取消原因()
+            self.appointment_management_details_page.点击确认取消预约()
+
+            # 点击关闭取消预约弹窗
+            self.appointment_management_init_page.点击关闭取消预约弹窗()
+            # 确认取消预约后，跳转回到预约管理起始页
+            self.appointment_management_init_page.验证在预约管理起始页()
+            return {"success": True}
+        except Exception as e:
+            return {"success": False, "message": str(e)}

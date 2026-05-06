@@ -9,6 +9,8 @@ from typing import Dict
 
 from config import logger
 from driver.page_components.人端页面组件.emp_common_components import EmpCommonComponents
+from page_objects.人端.客户模块.人端_客户宝页 import 人端客户宝页
+from page_objects.人端.客户模块.人端_客户详情页 import 人端客户详情页
 from page_objects.人端.预约模块.人端_预约_成功页 import 人端_预约_成功页
 from page_objects.人端.预约模块.人端_预约_日期选择页 import 人端_预约_日期选择页
 from page_objects.人端.预约模块.人端_预约_服务人员选择页 import 人端_预约_服务人员选择页
@@ -25,6 +27,7 @@ class EmpAppointmentFlow:
         self.appointment_product_select_page = 人端_预约_项目选择页(page)
         self.appointment_success_page = 人端_预约_成功页(page)
         self.emp_common_components = EmpCommonComponents(page)
+        self.customer_bao_page = 人端客户宝页(page)
 
     def 验证在人端_预约_起始页(self) -> Dict:
         """验证当前在人端_预约_起始页"""
@@ -190,7 +193,11 @@ class EmpAppointmentFlow:
 
             # 验证预约成功
             success_result = self.appointment_success_page.验证预约成功()
-            if success_result["success"]:
+
+            # 验证客户宝是否跳转
+            is_in_customer_bao = self.customer_bao_page.验证在客户宝页()
+
+            if success_result["success"] and is_in_customer_bao:
                 return {"success": True, "message": "预约成功"}
             else:
                 return {"success": False, "message": f"预约失败: {success_result['message']}"}

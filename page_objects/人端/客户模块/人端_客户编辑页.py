@@ -28,7 +28,7 @@ class 人端客户编辑页(BasePage):
         self.卡号输入框 = page.get_by_role("textbox", name="请输入").nth(2)
 
         # 性别选择 - 使用更精确的定位器，避免匹配到多个元素
-        self.性别选择框 = page.locator("strong").filter(has_text="性别").locator("../..").locator("ons-col[ng-click='sexScroller.show()']")
+        self.性别选择框 = page.locator("strong").filter(has_text="性别").locator("../..").locator("ons-col").nth(1)
         self.性别女 = page.get_by_role("option", name="女")
         self.性别男 = page.get_by_role("option", name="男")
         self.性别选择_确定 = page.locator("div").filter(has_text=re.compile(r"^确定$")).first

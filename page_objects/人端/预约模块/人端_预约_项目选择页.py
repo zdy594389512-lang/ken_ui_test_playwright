@@ -31,7 +31,7 @@ class 人端_预约_项目选择页(BasePage):
         self.项目列表 = page.locator("div.jz-card.jz-line-height-normal")
 
         # 底部区域
-        self.已选数量 = page.locator("text=已选").locator("..").locator("span").nth(1)
+        self.已选数量 = page.locator("text=已选").locator("..").locator("span")
         # 使用更精确的定位方式，选择当前页面内的 ons-button 类型的确定按钮
         self.确定按钮 = page.locator("#select-apt-product ons-button").filter(has_text="确定")
 
@@ -62,51 +62,23 @@ class 人端_预约_项目选择页(BasePage):
         """
         try:
             # 查找项目文本元素
-            项目文本 = self.page.get_by_text(项目名称)
+            项目文本 = self.page.locator("ons-list-item ons-row").get_by_text(项目名称)
             count = 项目文本.count()
             if count == 0:
                 logger.warning(f"未找到项目: {项目名称}")
                 return False
-            
-            # 尝试点击项目元素（使用 JavaScript）
-            logger.info(f"尝试使用 JavaScript 选择项目: {项目名称}")
-            result = self.page.evaluate(f"""
-                (name) => {{
-                    // 查找包含项目名称的元素
-                    const elements = document.querySelectorAll('*');
-                    for (let el of elements) {{
-                        if (el.textContent && el.textContent.includes(name) && el.children.length === 0) {{
-                            // 找到文本节点，向上找到可点击的父元素
-                            let parent = el.parentElement;
-                            while (parent) {{
-                                // 查找父元素中的选择图标或复选框
-                                const icon = parent.querySelector('.mz-icon, .checkbox, input[type="checkbox"]');
-                                if (icon) {{
-                                    icon.click();
-                                    return true;
-                                }}
-                                // 如果父元素本身可点击
-                                if (parent.onclick || parent.getAttribute('ng-click')) {{
-                                    parent.click();
-                                    return true;
-                                }}
-                                parent = parent.parentElement;
-                            }}
-                            break;
-                        }}
-                    }}
-                    return false;
-                }}
-            """, 项目名称)
-            
-            if result:
-                self.page.wait_for_timeout(500)
-                logger.info(f"成功选择项目: {项目名称}")
-                return True
             else:
-                logger.warning(f"JavaScript 选择项目失败: {项目名称}")
-                return False
-                
+                项目文本.scroll_into_view_if_needed()
+                self.page.wait_for_timeout(300)
+                项目文本.click()
+                self.page.wait_for_timeout(200)
+                # 判断选项被勾选 :等待icon被选中了
+                项目文本.locator("../..").locator("i[ng-show='obj.selected']:not(.ng-hide)").wait_for()
+                已选项目 = 项目文本.inner_text().strip()
+                self.page.wait_for_timeout(500)
+                logger.info(f"成功选择项目: {已选项目}")
+                return True
+
         except Exception as e:
             logger.error(f"选择项目失败: {e}")
             return False

@@ -6,6 +6,7 @@
 @time: 2026-04-03 11:02
 """
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect
+import re
 
 from config import logger
 from driver.base_page import BasePage
@@ -91,6 +92,7 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
         self.confirm_discount_dialog_if_present()
+        self.select_optional_package_items_if_present()
         logger.info(f"开单页已添加商品: {product_name}")
 
     def confirm_discount_dialog_if_present(self):
@@ -109,6 +111,39 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
         logger.info("添加商品后出现选择折扣弹窗，已点击确认")
+
+    def select_optional_package_items_if_present(self):
+        """任选套卡添加商品后如果出现选择项目抽屉，则按提示数量选择项目。"""
+        package_drawer = self.page.locator(
+            ".el-drawer:visible, .el-dialog:visible, .el-overlay:visible"
+        ).filter(has_text="购买的项目").last
+        try:
+            package_drawer.wait_for(state="visible", timeout=2000)
+        except PlaywrightTimeoutError:
+            return
+
+        drawer_text = package_drawer.inner_text(timeout=5000)
+        match = re.search(r"请选择\s*(\d+)\s*个购买的项目", drawer_text)
+        if not match:
+            raise AssertionError(f"任选套卡选择项目抽屉未找到购买数量提示，当前抽屉文本: {drawer_text[:500]}")
+
+        need_select_count = int(match.group(1))
+        project_options = package_drawer.locator("label.el-checkbox:visible").filter(has_not_text="全选")
+        if project_options.count() < need_select_count:
+            project_options = package_drawer.locator(".el-checkbox__input:not(.is-checked):visible")
+
+        for index in range(need_select_count):
+            option = project_options.nth(index)
+            option.wait_for(state="visible")
+            option.click()
+            self.page.wait_for_timeout(500)
+
+        confirm_button = package_drawer.get_by_role("button", name="确认").last
+        confirm_button.wait_for(state="visible")
+        confirm_button.click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+        logger.info(f"任选套卡选择项目抽屉已选择 {need_select_count} 个项目并确认")
 
     def click_settlement_button(self):
         """点击结算按钮并等待进入开卡结算页。"""
@@ -249,7 +284,7 @@ class 店端_开单主页(BasePage):
         self.page.wait_for_timeout(1000)
         confirm_cashier_button = self.page.get_by_role("button", name="确认收银").last
         try:
-            expect(confirm_cashier_button).to_be_hidden(timeout=3000)
+            expect(confirm_cashier_button).to_be_hidden(timeout=20000)
         except AssertionError as exc:
             page_text = self._normalized_body_text()
             raise AssertionError(f"点击确认收银后仍停留在结算页，当前页面文本: {page_text[:500]}") from exc

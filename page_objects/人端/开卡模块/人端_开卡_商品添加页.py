@@ -167,8 +167,7 @@ class 人端_开卡_商品添加页(BasePage):
         logger.info(f"在任选套卡的待购买列表中_选中项目后，并点击 确认")
         self.套卡项目列表区域的确认按钮.click()
         self.page.wait_for_timeout(200)
-        # self.page.locator("ons-button").filter(has_text="确认")
-        # self.page.locator("#promotionLineDialogRef").get_by_text("确认")
+
 
 
 

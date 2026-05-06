@@ -40,7 +40,27 @@ class EmpAppointmentFlow:
         :param day: 日，如 '17'
         :return: {"success": bool, "message": str}
         """
+
+        def is_date_in_next_59_days(year: str, month: str, day: str) -> bool:
+            from datetime import datetime, timedelta
+            try:
+                # 将字符串转为整数并构建 date 对象（使用 datetime 便于比较）
+                input_date = datetime(int(year), int(month), int(day)).date()
+            except (ValueError, TypeError):
+                # 无效日期（如 2026-02-30）或非数字输入
+                return False
+
+            today = datetime.now().date()
+            end_date = today + timedelta(days=60)
+
+            return today <= input_date < end_date
+
         try:
+
+            if not is_date_in_next_59_days(year, month, day):
+                # 传入的日期不是未来的60内，不可预约
+                return {"success": False, "message": f"只能预约未来60天的时间，现在待选的日期为: {year}-{month}-{day}"}
+
             # 进入日期选择
             self.appointment_init_page.进入_日期选择()
 
@@ -53,23 +73,6 @@ class EmpAppointmentFlow:
                 if not res_data_select['success']:
                     raise Exception(res_data_select['message'])
 
-                # # 选择年
-                # 年选项 = self.page.locator("listbox").nth(0).locator(f"text={year}")
-                # if 年选项.count() > 0:
-                #     年选项.click()
-                #     self.page.wait_for_timeout(200)
-                #
-                # # 选择月
-                # 月选项 = self.page.locator("listbox").nth(1).locator(f"text={month}")
-                # if 月选项.count() > 0:
-                #     月选项.click()
-                #     self.page.wait_for_timeout(200)
-                #
-                # # 选择日
-                # 日选项 = self.page.locator("listbox").nth(2).locator(f"text={day}")
-                # if 日选项.count() > 0:
-                #     日选项.click()
-                #     self.page.wait_for_timeout(200)
 
                 # 点击确定
                 self.page.get_by_role("button", name="确定").click()
@@ -110,13 +113,13 @@ class EmpAppointmentFlow:
 
             # 选择服务人员
             if employee_name:
-                select_result = self.appointment_employee_select_page.选择服务人员(employee_name)
-                if not select_result:
-                    return {"success": False, "message": f"选择服务人员[{employee_name}]失败"}
-            else:
-                # 默认选择第一个可用人员
-                logger.info("选择第一个可用服务人员")
-                # 这里可以根据实际情况实现选择逻辑
+                select_special_result = self.appointment_employee_select_page.选择指定的服务人员(employee_name)
+                if not select_special_result:
+                    logger.info(f"选择指定服务人员【{employee_name}】失败，尝试选择第一个可选的服务人员")
+                    select_no_1_result = self.appointment_employee_select_page.选择第一个可用服务人员()
+                    if not select_no_1_result:
+                        return {"success": False, "message": f"选择服务人员[{employee_name}]失败"}
+
 
             # 点击确定返回
             self.appointment_employee_select_page.点击确定()
@@ -177,13 +180,13 @@ class EmpAppointmentFlow:
         """
         try:
             # 等待页面稳定
-            self.page.wait_for_timeout(1000)
+            self.page.wait_for_timeout(200)
 
             # 点击确认预约
             self.appointment_init_page.点击确认预约()
 
             # 等待页面跳转
-            self.page.wait_for_timeout(2000)
+            self.page.wait_for_timeout(200)
 
             # 验证预约成功
             success_result = self.appointment_success_page.验证预约成功()

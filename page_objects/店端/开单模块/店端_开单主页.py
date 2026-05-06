@@ -172,7 +172,7 @@ class 店端_开单主页(BasePage):
         dialog.get_by_role("button", name="确认").last.click()
         self.等待页面稳定()
         for employee_name in selected_employees:
-            expect(self.page.get_by_text(employee_name, exact=True).first).to_be_visible()
+            self._assert_visible_body_text(employee_name)
         logger.info("开卡结算页已完成员工业绩添加")
 
     def fill_order_remark(self, order_remark: str):
@@ -299,8 +299,12 @@ class 店端_开单主页(BasePage):
         self.page.wait_for_timeout(200)
 
         employee_candidates = [
-            self.page.locator(".el-select-dropdown:visible .el-select-dropdown__item").filter(has_text=employee_name).first,
-            self.page.locator(".el-popper:visible").get_by_text(employee_name, exact=True).first,
+            self.page.locator(
+                ".el-select__popper:visible .el-select-dropdown__item:not([style*='display: none'])"
+            ).filter(has_text=employee_name).first,
+            self.page.locator(
+                ".el-popper:visible .el-select-dropdown__item:not([style*='display: none'])"
+            ).filter(has_text=employee_name).first,
             dialog.get_by_text(employee_name, exact=True).first,
         ]
 
@@ -314,6 +318,20 @@ class 店端_开单主页(BasePage):
                 continue
 
         raise AssertionError(f"员工业绩【{role_name}】未找到员工: {employee_name}")
+
+    def _assert_visible_body_text(self, expected_text: str, timeout: int = 5000):
+        """用 body.innerText 校验可见文本"""
+        try:
+            self.page.wait_for_function(
+                "text => document.body.innerText.includes(text)",
+                arg=expected_text,
+                timeout=timeout,
+            )
+        except PlaywrightTimeoutError as exc:
+            page_text = self._normalized_body_text()
+            raise AssertionError(
+                f"页面可见文本未展示【{expected_text}】，当前页面文本: {page_text[:500]}"
+            ) from exc
 
     def search_product_add_and_settle(self, product_name: str):
         """搜索商品、点击 + 添加，并进入开卡结算页。"""

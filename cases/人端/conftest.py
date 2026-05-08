@@ -12,7 +12,8 @@ import allure
 import pytest
 
 from config import config, logger, playwright_videos_dir
-
+from flows.人端.emp_appointment_management_fow import EmpAppointmentManagementFlow
+from flows.人端.emp_home_flow import EmpHomeFlow
 
 # iPhone 12 配置
 IPHONE_12_CONFIG = {
@@ -167,9 +168,10 @@ def module_flow_factory_fixture(base_emp_flow_fixture):
         elif module_name == "运营宝":
             # todo: 实现运营宝模块
             pass
-            # flow = EmpOpenOrderFlow(base_emp_flow_fixture.page)
-            # is_on_page = flow.open_order_main_page.验证在开单主页()
             is_on_page = True
+        elif module_name == "首页":
+            flow = EmpHomeFlow(base_emp_flow_fixture.page)
+            is_on_page = flow.home_page.验证在主页()
         else:
             raise ValueError(f"不支持的模块: {module_name}")
 

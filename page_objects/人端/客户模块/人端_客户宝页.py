@@ -44,7 +44,11 @@ class 人端客户宝页(BasePage):
     def 验证在客户宝页(self) -> bool:
         """验证当前在客户宝页面"""
         try:
-            return self.搜索框.is_visible(timeout=5000) and self.添加客户按钮.is_visible(timeout=3000)
+            # 等待页面稳定
+            self.等待页面稳定()
+            self.搜索框.wait_for(state="visible")
+            self.添加客户按钮.wait_for(state="visible")
+            return True
         except:
             return False
 

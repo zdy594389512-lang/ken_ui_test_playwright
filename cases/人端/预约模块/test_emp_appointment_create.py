@@ -11,7 +11,7 @@ import allure
 import pytest
 
 from config import config, logger
-from flows.人端.emp_appointmentF_fow import EmpAppointmentFlow
+from flows.人端.emp_appointment_fow import EmpAppointmentFlow
 
 # 测试数据
 appointment_data = config.test_data_emp.预约测试数据.新增预约
@@ -58,15 +58,13 @@ class TestEmpAppointmentCreate:
         customer_name = appointment_data['客户姓名']
         product_name = appointment_data['预约项目']
 
-        with allure.step("未完成预约流程"):
-            pass
-
         with allure.step("选择预约日期"):
-            # 获取当前日期的3天后
+            day_delay = 1
+            # 获取当前日期的n天后
             from datetime import datetime, timedelta
 
-            # 获取当前日期 + 3 天
-            future_date = datetime.now() + timedelta(days=3)
+            # 获取当前日期 + n 天
+            future_date = datetime.now() + timedelta(days=day_delay)
 
             # 分别提取年、月、日为整数
             year = str(future_date.year)
@@ -99,6 +97,6 @@ class TestEmpAppointmentCreate:
 
         with allure.step("提交预约"):
             res_submit = self.flow_emp_appointment.submit_appointment()
-            # 暂时只验证提交操作执行了，不强制要求成功页面出现
-            # 因为可能有弹窗提示或其他交互
+            # 验证了预约成功和客户宝跳转
+            assert res_submit['success'], f"预约失败：{res_submit['message']}"
             logger.info(f"提交预约结果：{res_submit}")

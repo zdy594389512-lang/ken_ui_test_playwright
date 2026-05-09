@@ -7,6 +7,7 @@
 """
 from datetime import date, timedelta
 import re
+from typing import Dict
 
 from playwright.sync_api import Locator, expect
 
@@ -629,3 +630,411 @@ class 店端_预约主页(BasePage):
             return row_schedule_cells.nth(row_index)
 
         raise AssertionError(f"未找到排班单元格，行号: {row_index}，日期: {date_label}")
+
+    def 向上滚动查看预约表(self, scroll_amount: int = 500) -> Dict:
+        """
+        向上滚动预约表视图，以便查看早上时段的预约
+        :param scroll_amount: 滚动像素数，默认500
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 开始向上滚动预约表，滚动量: {scroll_amount}px")
+
+            # 查找可滚动的容器（时间表格区域）
+            scrollable_selectors = [
+                ".right-table",
+                ".schedule-container",
+                "[class*='table']:visible",
+                ".el-table__body-wrapper",
+                "[class*='scroll']",
+                "main"
+            ]
+
+            scrolled = False
+            for selector in scrollable_selectors:
+                try:
+                    container = self.page.locator(selector)
+                    if container.count() > 0 and container.first.is_visible():
+                        # 使用鼠标滚轮向上滚动
+                        container.first.mouse.wheel(0, -scroll_amount)
+                        scrolled = True
+                        logger.info(f"[Page] 已在 [{selector}] 容器上向上滚动 {scroll_amount}px")
+                        break
+                except Exception as e:
+                    logger.debug(f"[Page] 选择器 [{selector}] 滚动失败: {e}")
+                    continue
+
+            if not scrolled:
+                # 备选方案：使用page级别的滚动
+                self.page.mouse.wheel(0, -scroll_amount)
+                logger.info(f"[Page] 使用页面级别向上滚动 {scroll_amount}px")
+                scrolled = True
+
+            # 等待滚动完成
+            self.page.wait_for_timeout(800)
+
+            logger.info(f"[Page] 向上滚动完成")
+            return {"success": True, "message": f"成功向上滚动 {scroll_amount}px"}
+
+        except Exception as e:
+            error_msg = f"向上滚动预约表失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 获取第一个可见的预约卡片(self) -> Dict:
+        """
+        获取页面上第一个可见的预约卡片
+        :return: {"success": bool, "locator": Locator, "message": str}
+        """
+        try:
+            logger.info("[Page] 查找第一个可见的预约卡片")
+
+            # 预约卡片的多种定位策略
+            card_selectors = [
+                "[class*='jz-'][class*='bg']:visible",
+                ".appointment-card:visible",
+                "[class*='schedule-item']:visible",
+                "[class*='booking']:visible"
+            ]
+
+            for selector in card_selectors:
+                try:
+                    cards = self.page.locator(selector)
+                    if cards.count() > 0:
+                        # 找到第一个可见的卡片
+                        for i in range(cards.count()):
+                            card = cards.nth(i)
+                            if card.is_visible() and card.bounding_box():
+                                logger.info(f"[Page] 找到第一个可见的预约卡片，选择器: {selector}, 索引: {i}")
+                                return {
+                                    "success": True,
+                                    "locator": card,
+                                    "message": f"找到预约卡片 (索引: {i})"
+                                }
+                except Exception as e:
+                    logger.debug(f"[Page] 选择器 [{selector}] 查找失败: {e}")
+                    continue
+
+            # 备选方案：查找包含客户姓名的元素
+            fallback_card = self.page.locator("text=09:00-10:00").first
+            if fallback_card.count() > 0 and fallback_card.is_visible():
+                logger.info("[Page] 通过时间段文字找到预约卡片")
+                return {
+                    "success": True,
+                    "locator": fallback_card,
+                    "message": "通过时间段找到预约卡片"
+                }
+
+            logger.warning("[Page] 未找到任何可见的预约卡片")
+            return {"success": False, "locator": None, "message": "未找到可见的预约卡片"}
+
+        except Exception as e:
+            error_msg = f"查找预约卡片异常: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "locator": None, "message": error_msg}
+
+    def 点击第一个预约单(self) -> Dict:
+        """
+        点击第一个预约卡片，打开预约详情对话框
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 点击第一个预约单")
+
+            # 获取第一个可见的预约卡片
+            result = self.获取第一个可见的预约卡片()
+            if not result["success"]:
+                return {"success": False, "message": result["message"]}
+
+            card_locator = result["locator"]
+
+            # 滚动到可见位置并点击
+            card_locator.scroll_into_view_if_needed()
+            self.page.wait_for_timeout(300)
+
+            card_locator.click()
+            logger.info("[Page] 已点击预约卡片")
+
+            # 等待预约详情对话框出现
+            dialog_appeared = self._等待预约详情对话框出现(timeout=5000)
+            if not dialog_appeared:
+                return {"success": False, "message": "点击后未出现预约详情对话框"}
+
+            logger.info("[Page] 成功打开预约详情对话框")
+            return {"success": True, "message": "成功点击预约单并打开详情"}
+
+        except Exception as e:
+            error_msg = f"点击预约单失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def _等待预约详情对话框出现(self, timeout: int = 5000) -> bool:
+        """
+        等待预约详情对话框出现
+        :param timeout: 超时时间（毫秒）
+        :return: 是否出现
+        """
+        try:
+            logger.info("[Page] 等待预约详情对话框出现")
+
+            # 多种对话框定位方式
+            dialog_selectors = [
+                'role=dialog[name="预约信息"]',
+                '.el-dialog:has(.el-dialog__title:has-text("预约信息"))',
+                '[class*="dialog"]:has(text="预约信息")',
+                'role=dialog:visible'
+            ]
+
+            for selector in dialog_selectors:
+                try:
+                    dialog = self.page.locator(selector)
+                    if dialog.count() > 0:
+                        dialog.first.wait_for(state="visible", timeout=timeout // len(dialog_selectors))
+                        logger.info(f"[Page] 预约详情对话框已出现，选择器: {selector}")
+                        return True
+                except Exception as e:
+                    logger.debug(f"[Page] 选择器 [{selector}] 等待失败: {e}")
+                    continue
+
+            logger.warning("[Page] 等待超时，预约详情对话框未出现")
+            return False
+
+        except Exception as e:
+            logger.error(f"[Page] 等待对话框异常: {e}")
+            return False
+
+    def 获取预约详情内容(self) -> Dict:
+        """
+        获取当前显示的预约详情对话框的内容
+        :return: {"success": bool, "content": dict, "message": str}
+        """
+        try:
+            logger.info("[Page] 获取预约详情内容")
+
+            # 定位对话框
+            dialog_selectors = [
+                '.el-dialog:has(.el-dialog__title:has-text("预约信息"))',
+                'role=dialog[name="预约信息"]',
+                '[class*="dialog"]:visible'
+            ]
+
+            dialog = None
+            for selector in dialog_selectors:
+                try:
+                    dlg = self.page.locator(selector)
+                    if dlg.count() > 0 and dlg.first.is_visible():
+                        dialog = dlg.first
+                        logger.info(f"[Page] 找到预约详情对话框，选择器: {selector}")
+                        break
+                except:
+                    continue
+
+            if not dialog:
+                return {"success": False, "content": {}, "message": "未找到预约详情对话框"}
+
+            # 提取详细信息
+            content = {}
+
+            try:
+                # 1. 客户信息
+                customer_info_elements = dialog.locator("text=/人端-.*\\|\\s*\\d+/")
+                if customer_info_elements.count() > 0:
+                    content["客户信息"] = customer_info_elements.first.inner_text().strip()
+
+                # 2. 会员类型和来源
+                member_type = dialog.get_by_text(re.compile(r"(大众会员|品牌初访|普通会员)"), exact=False)
+                if member_type.count() > 0:
+                    content["会员类型"] = member_type.first.inner_text().strip()
+
+                # 3. 预约状态
+                status_element = dialog.locator(".el-select:visible, [class*='select']:visible")
+                if status_element.count() > 0:
+                    status_text = status_element.first.inner_text().strip()
+                    if status_text:
+                        content["预约状态"] = status_text
+
+                # 4. 预约日期
+                date_label = dialog.get_by_text("预约日期：", exact=False)
+                if date_label.count() > 0:
+                    date_value = date_label.locator("xpath=following-sibling::*").first
+                    if date_value.count() > 0:
+                        content["预约日期"] = date_value.inner_text().strip()
+
+                # 5. 服务人员
+                staff_label = dialog.get_by_text("服务人员：", exact=False)
+                if staff_label.count() > 0:
+                    staff_container = staff_label.locator("xpath=ancestor::div[1]")
+                    if staff_container.count() > 0:
+                        staff_text = staff_container.first.inner_text().strip()
+                        if "服务人员：" in staff_text:
+                            content["服务人员"] = staff_text.replace("服务人员：", "").strip()
+
+                # 6. 预约人数
+                count_label = dialog.get_by_text("预约人数：", exact=False)
+                if count_label.count() > 0:
+                    count_value = count_label.locator("xpath=following-sibling::*").first
+                    if count_value.count() > 0:
+                        content["预约人数"] = count_value.inner_text().strip()
+
+                # 7. 预约房间
+                room_label = dialog.get_by_text("预约房间：", exact=False)
+                if room_label.count() > 0:
+                    room_value = room_label.locator("xpath=following-sibling::*").first
+                    if room_value.count() > 0:
+                        content["预约房间"] = room_value.inner_text().strip()
+
+                # 8. 预约项目
+                project_label = dialog.get_by_text("预约项目：", exact=False)
+                if project_label.count() > 0:
+                    project_value = project_label.locator("xpath=following-sibling::*").first
+                    if project_value.count() > 0:
+                        content["预约项目"] = project_value.inner_text().strip()
+
+                # 9. 员工备注
+                remark_label = dialog.get_by_text("员工备注：", exact=False)
+                if remark_label.count() > 0:
+                    remark_value = remark_label.locator("xpath=following-sibling::*").first
+                    if remark_value.count() > 0:
+                        content["员工备注"] = remark_value.inner_text().strip()
+
+            except Exception as e:
+                logger.warning(f"[Page] 提取部分字段时出错: {e}")
+
+            # 如果没有提取到任何内容，尝试获取整个对话框文本
+            if not content:
+                try:
+                    full_text = dialog.inner_text().strip()
+                    if full_text:
+                        content["完整文本"] = full_text[:1000]
+                except Exception as e:
+                    logger.error(f"[Page] 获取对话框文本失败: {e}")
+
+            logger.info(f"[Page] 成功获取预约详情内容，包含 {len(content)} 个字段")
+            return {
+                "success": True,
+                "content": content,
+                "message": f"成功获取预约详情，{len(content)} 个字段"
+            }
+
+        except Exception as e:
+            error_msg = f"获取预约详情内容异常: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "content": {}, "message": error_msg}
+
+    def 关闭预约详情对话框(self) -> Dict:
+        """
+        关闭当前显示的预约详情对话框
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 关闭预约详情对话框")
+
+            # 查找关闭按钮
+            close_selectors = [
+                ".el-dialog__close",
+                'button[aria-label="Close"]',
+                '[class*="close"]:visible',
+                'button:has-text("关闭"):visible'
+            ]
+
+            closed = False
+            for selector in close_selectors:
+                try:
+                    close_btn = self.page.locator(selector)
+                    if close_btn.count() > 0 and close_btn.first.is_visible():
+                        close_btn.first.click()
+                        closed = True
+                        logger.info(f"[Page] 点击关闭按钮 ({selector})")
+                        break
+                except Exception as e:
+                    logger.debug(f"[Page] 选择器 [{selector}] 点击失败: {e}")
+                    continue
+
+            if not closed:
+                # 备选方案：按Escape键
+                self.page.keyboard.press("Escape")
+                logger.info("[Page] 按Escape键关闭对话框")
+                closed = True
+
+            # 等待对话框消失
+            self.page.wait_for_timeout(500)
+
+            logger.info("[Page] 预约详情对话框已关闭")
+            return {"success": True, "message": "成功关闭预约详情对话框"}
+
+        except Exception as e:
+            error_msg = f"关闭预约详情对话框失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 验证预约详情展示正确(self, detail_content: dict) -> Dict:
+        """
+        验证预约详情是否展示正确（业务断言）
+        :param detail_content: 预约详情内容字典
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 验证预约详情展示正确性")
+
+            if not detail_content:
+                return {"success": False, "message": "预约详情内容为空"}
+
+            # 必须包含的关键字段
+            required_fields = ["客户信息"]
+            optional_fields = ["会员类型", "预约状态", "预约日期", "服务人员", "预约人数",
+                               "预约房间", "预约项目", "员工备注"]
+
+            validation_results = []
+
+            # 检查必填字段
+            for field in required_fields:
+                if field in detail_content and detail_content[field]:
+                    validation_results.append(f"✓ {field}: {detail_content[field][:50]}...")
+                else:
+                    validation_results.append(f"✗ 缺少必填字段: {field}")
+
+            # 检查可选字段（至少要有几个）
+            found_optional = sum(1 for field in optional_fields if field in detail_content and detail_content[field])
+            validation_results.append(f"可选字段: 找到 {found_optional}/{len(optional_fields)} 个")
+
+            # 判断验证是否通过
+            has_required = all(field in detail_content and detail_content[field] for field in required_fields)
+            has_enough_optional = found_optional >= 3  # 至少3个可选字段
+
+            validation_passed = has_required and has_enough_optional
+
+            message = f"验证{'通过' if validation_passed else '失败'}: {'; '.join(validation_results)}"
+
+            if validation_passed:
+                logger.info(f"[Page] ✓ {message}")
+            else:
+                logger.warning(f"[Page] ✗ {message}")
+
+            return {"success": validation_passed, "message": message}
+
+        except Exception as e:
+            error_msg = f"验证预约详情异常: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 截图获取预约表视图(self) -> Dict:
+        """
+        截图获取当前预约表视图（不保存磁盘，直接返回bytes）
+        :return: {"success": bool, "screenshot_bytes": bytes, "message": str}
+        """
+        try:
+            logger.info("[Page] 截图获取预约表视图")
+
+            screenshot_bytes = self.page.screenshot(type="png", full_page=False)
+
+            logger.info(f"[Page] 截图获取成功，大小: {len(screenshot_bytes)} bytes")
+            return {
+                "success": True,
+                "screenshot_bytes": screenshot_bytes,
+                "message": f"截图获取成功，大小: {len(screenshot_bytes)} bytes"
+            }
+
+        except Exception as e:
+            error_msg = f"截图获取失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "screenshot_bytes": b"", "message": error_msg}

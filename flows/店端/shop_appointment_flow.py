@@ -13,6 +13,7 @@ import allure
 
 from config import logger
 from page_objects.店端.预约模块.店端_新建预约页 import 店端_新建预约页
+from page_objects.店端.预约模块.店端_预约主页 import 店端_预约主页
 
 
 class ShopAppointmentFlow:
@@ -21,6 +22,39 @@ class ShopAppointmentFlow:
     def __init__(self, page):
         self.page = page
         self.new_appointment_page = 店端_新建预约页(page)
+        self.schedule_main_page = 店端_预约主页(page)
+
+    def 验证在预约主页(self) -> bool:
+        """验证当前在预约主页"""
+        return self.schedule_main_page.验证在预约主页()
+
+    def 向上滚动查看预约表(self, scroll_amount: int = 500) -> Dict:
+        """向上滚动预约表视图"""
+        return self.schedule_main_page.向上滚动查看预约表(scroll_amount)
+
+    def 获取第一个可见的预约卡片(self) -> Dict:
+        """获取第一个可见的预约卡片"""
+        return self.schedule_main_page.获取第一个可见的预约卡片()
+
+    def 点击第一个预约单(self) -> Dict:
+        """点击第一个预约单"""
+        return self.schedule_main_page.点击第一个预约单()
+
+    def 获取预约详情内容(self) -> Dict:
+        """获取预约详情内容"""
+        return self.schedule_main_page.获取预约详情内容()
+
+    def 关闭预约详情对话框(self) -> Dict:
+        """关闭预约详情对话框"""
+        return self.schedule_main_page.关闭预约详情对话框()
+
+    def 验证预约详情展示正确(self, detail_content: dict) -> Dict:
+        """验证预约详情展示正确"""
+        return self.schedule_main_page.验证预约详情展示正确(detail_content)
+
+    def 截图获取预约表视图(self) -> Dict:
+        """截图获取预约表视图（返回bytes，不保存磁盘）"""
+        return self.schedule_main_page.截图获取预约表视图()
 
     def 验证在新建预约页(self) -> Dict:
         """验证当前在新建预约页"""
@@ -194,3 +228,110 @@ class ShopAppointmentFlow:
         except Exception as e:
             logger.error(f"创建预约流程异常: {e}")
             return {"success": False, "message": f"创建预约流程异常: {str(e)}"}
+
+    def 查看预约详情流程(self) -> Dict:
+        """
+        完整的查看预约详情流程
+        1. 向上滚动查看预约表
+        2. 截图保存当前视图（用于Allure报告）
+        3. 点击第一个预约单
+        4. 获取并验证预约详情内容
+        5. 关闭详情对话框
+
+        :return: {"success": bool, "detail_content": dict, "screenshot_path": str, "message": str}
+        """
+        try:
+
+            logger.info("========== 开始查看预约详情流程 ==========")
+
+            # 1. 验证在预约主页
+            is_on_main_page = self.验证在预约主页()
+            if not is_on_main_page:
+                return {"success": False, "detail_content": {}, "message": "未在预约主页"}
+
+            # 2. 向上滚动查看预约表（以便看到早上的预约）
+            with allure.step("向上滚动查看预约表"):
+                result = self.向上滚动查看预约表(scroll_amount=500)
+                if not result["success"]:
+                    return {"success": False, "detail_content": {}, "message": f"向上滚动失败: {result['message']}"}
+                logger.info(f"[Flow] {result['message']}")
+
+            # 3. 等待页面稳定
+            self.page.wait_for_timeout(1000)
+
+            # 4. 截图获取当前视图并直接附加到Allure报告（不保存磁盘）
+            with allure.step("截图获取预约表视图"):
+                try:
+                    result = self.截图获取预约表视图()
+                    if result["success"] and result.get("screenshot_bytes"):
+                        allure.attach(
+                            result["screenshot_bytes"],
+                            name="预约表视图",
+                            attachment_type=allure.attachment_type.PNG
+                        )
+                        logger.info(f"[Flow] 已将预约表截图直接附加到Allure报告")
+                    else:
+                        logger.warning(f"[Flow] 截图获取失败")
+                except Exception as e:
+                    logger.error(f"[Flow] 截图附件异常: {e}")
+
+            # 5. 点击第一个预约单，打开详情对话框
+            with allure.step("点击第一个预约单"):
+                result = self.点击第一个预约单()
+                if not result["success"]:
+                    return {"success": False, "detail_content": {}, "message": f"点击预约单失败: {result['message']}"}
+                logger.info(f"[Flow] {result['message']}")
+
+            # 6. 获取预约详情内容
+            detail_content = {}
+            with allure.step("获取预约详情内容"):
+                result = self.获取预约详情内容()
+                if not result["success"]:
+                    return {"success": False, "detail_content": {}, "message": f"获取预约详情失败: {result['message']}"}
+
+                detail_content = result["content"]
+                logger.info(f"[Flow] 成功获取预约详情，{len(detail_content)} 个字段")
+
+                # 将主要内容文字附加到Allure报告
+                detail_text = "\n".join([f"{k}: {v}" for k, v in detail_content.items()])
+                allure.attach(
+                    detail_text,
+                    name="预约详情内容",
+                    attachment_type=allure.attachment_type.TEXT
+                )
+                logger.info(f"[Flow] 已将预约详情文字附加到Allure报告")
+
+            # 7. 验证预约详情展示正确性（业务断言）
+            with allure.step("验证预约详情展示正确"):
+                result = self.验证预约详情展示正确(detail_content)
+                validation_passed = result["success"]
+                validation_message = result["message"]
+
+                logger.info(f"[Flow] 预约详情验证结果: {validation_message}")
+
+                if not validation_passed:
+                    return {
+                        "success": False,
+                        "detail_content": detail_content,
+                        "message": f"预约详情验证未通过: {validation_message}"
+                    }
+
+            # 8. 关闭预约详情对话框
+            with allure.step("关闭预约详情对话框"):
+                result = self.关闭预约详情对话框()
+                if not result["success"]:
+                    logger.warning(f"[Flow] 关闭对话框失败: {result['message']}")
+                else:
+                    logger.info(f"[Flow] {result['message']}")
+
+            logger.info("========== 查看预约详情流程完成 ==========")
+            return {
+                "success": True,
+                "detail_content": detail_content,
+                "message": "查看预约详情流程成功"
+            }
+
+        except Exception as e:
+            error_msg = f"查看预约详情流程异常: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            return {"success": False, "detail_content": {}, "message": error_msg}

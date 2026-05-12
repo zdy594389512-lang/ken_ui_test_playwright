@@ -768,6 +768,71 @@ class 店端_预约主页(BasePage):
             logger.error(f"[Page] {error_msg}")
             return {"success": False, "message": error_msg}
 
+    def 点击指定客户的预约单(self, customer_name: str) -> Dict:
+        """
+        点击包含指定客户姓名的预约卡片，打开预约详情对话框
+        （参考test_shop_appointment_details.py的实现，直接点击客户名称文本）
+        :param customer_name: 客户姓名
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 点击客户 [{customer_name}] 的预约单")
+
+            # 先向上滚动到顶部（因为系统会自动滚动到当前时间18:00，但预约在09:00）
+            logger.info("[Page] 向上滚动以查看早上的预约")
+            self.向上滚动查看预约表(scroll_amount=2000)
+            self.page.wait_for_timeout(500)
+
+            # 直接使用文本定位器查找客户名称（参考CDP探索结果：uid=50_75是客户名称文本）
+            logger.info(f"[Page] 查找客户名称文本: {customer_name}")
+
+            # 使用locator查找包含客户名称的元素（不使用exact，因为名称后可能有空格）
+            customer_text_locator = self.page.locator(f'text={customer_name}')
+
+            # 等待客户名称可见并可点击
+            if not customer_text_locator.count() > 0:
+                error_msg = f"未找到客户 [{customer_name}] 的名称文本"
+                logger.warning(f"[Page] {error_msg}")
+                return {"success": False, "message": error_msg}
+
+            # 滚动到可见位置并点击
+            customer_text_locator.first.scroll_into_view_if_needed()
+            self.page.wait_for_timeout(300)
+
+            customer_text_locator.first.click()
+            logger.info(f"[Page] ✓ 已点击客户名称文本: {customer_name}")
+
+            # 等待预约详情对话框出现
+            dialog_appeared = self._等待预约详情对话框出现(timeout=5000)
+            if not dialog_appeared:
+                return {"success": False, "message": "点击后未出现预约详情对话框"}
+
+            logger.info(f"[Page] ✓ 成功打开 [{customer_name}] 的预约详情")
+            return {"success": True, "message": f"成功点击 [{customer_name}] 的预约单"}
+
+        except Exception as e:
+            error_msg = f"点击预约单失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def _检查预约详情对话框是否可见(self) -> bool:
+        """检查预约详情对话框是否可见"""
+        dialog_selectors = [
+            'role=dialog[name="预约信息"]',
+            '.el-dialog:has(.el-dialog__title:has-text("预约信息"))',
+            '[class*="dialog"]:visible'
+        ]
+
+        for selector in dialog_selectors:
+            try:
+                dialog = self.page.locator(selector)
+                if dialog.count() > 0 and dialog.first.is_visible():
+                    return True
+            except:
+                continue
+
+        return False
+
     def _等待预约详情对话框出现(self, timeout: int = 5000) -> bool:
         """
         等待预约详情对话框出现
@@ -1038,3 +1103,346 @@ class 店端_预约主页(BasePage):
             error_msg = f"截图获取失败: {str(e)}"
             logger.error(f"[Page] {error_msg}")
             return {"success": False, "screenshot_bytes": b"", "message": error_msg}
+
+    def 点击取消预约按钮(self) -> Dict:
+        """
+        点击预约详情对话框中的"取消预约"按钮
+        （基于CDP测试：按钮在dialog内，文本为"取消预约"）
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 点击取消预约按钮")
+
+            # 检查对话框是否打开（使用多种选择器）
+            dialog = None
+            dialog_selectors = [
+                'role=dialog[name="预约信息"]',
+                '[role="dialog"]:has(.el-dialog__title:has-text("预约信息"))',
+                '[role="dialog"]:visible'
+            ]
+
+            for selector in dialog_selectors:
+                try:
+                    d = self.page.locator(selector)
+                    if d.count() > 0 and d.first.is_visible():
+                        dialog = d
+                        logger.info(f"[Page] ✓ 找到预约详情对话框，选择器: {selector}")
+                        break
+                except Exception as e:
+                    logger.debug(f"[Page] 对话框选择器 [{selector}] 失败: {e}")
+                    continue
+
+            if not dialog:
+                return {"success": False, "message": "预约详情对话框未打开"}
+
+            # 基于CDP探索：直接在对话框内查找"取消预约"按钮
+            cancel_btn = None
+
+            # 策略1：在dialog内查找
+            try:
+                btn = dialog.locator('button:has-text("取消预约")')
+                if btn.count() > 0 and btn.first.is_visible():
+                    cancel_btn = btn.first
+                    logger.info(f"[Page] ✓ 在对话框中找到'取消预约'按钮")
+            except Exception as e:
+                logger.debug(f"[Page] 策略1失败: {e}")
+
+            # 策略2：全局查找可见按钮
+            if not cancel_btn:
+                try:
+                    btn = self.page.locator('button:has-text("取消预约"):visible')
+                    if btn.count() > 0:
+                        cancel_btn = btn.first
+                        logger.info(f"[Page] ✓ 全局找到'取消预约'按钮")
+                except Exception as e:
+                    logger.debug(f"[Page] 策略2失败: {e}")
+
+            if not cancel_btn:
+                error_msg = "未找到可点击的取消预约按钮"
+                logger.error(f"[Page] {error_msg}")
+
+                # 调试：列出对话框内所有按钮
+                try:
+                    all_buttons = dialog.locator('button').all()
+                    logger.info(f"[Page] 对话框内有 {len(all_buttons)} 个按钮")
+                    for i, btn in enumerate(all_buttons):
+                        try:
+                            text = btn.inner_text() or "(空)"
+                            logger.info(
+                                f"[Page]   #{i + 1}: '{text}' (visible={btn.is_visible()}, enabled={btn.is_enabled()})")
+                        except:
+                            pass
+                except:
+                    pass
+
+                return {"success": False, "message": error_msg}
+
+            # 点击按钮
+            cancel_btn.click()
+            logger.info("[Page] ✓ 已点击取消预约按钮")
+
+            # 等待响应
+            self.page.wait_for_timeout(1000)
+
+            return {"success": True, "message": "成功点击取消预约按钮"}
+
+        except Exception as e:
+            error_msg = f"点击取消预约按钮失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 选择取消原因(self, reason: str = "顾客临时取消") -> Dict:
+        """
+        选择取消原因（从tooltip弹出层中选择）
+        基于CDP探索：tooltip中的StaticText元素
+        :param reason: 取消原因，默认"顾客临时取消"
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 选择取消原因: {reason}")
+
+            # 等待tooltip出现（点击取消按钮后tooltip会弹出）
+            self.page.wait_for_timeout(1000)
+
+            # 基于CDP探索：tooltip中的选项是StaticText元素
+            # uid=43_1 到 uid=43_8 是各个原因选项
+
+            # 先截图记录当前状态（用于调试）
+            try:
+                debug_screenshot = self.page.screenshot()
+                logger.debug(f"[Page] 调试截图-选择原因前: {len(debug_screenshot)} bytes")
+            except:
+                pass
+
+            # 策略1：在tooltip中查找指定的文本并点击（最准确）
+            try:
+                tooltip = self.page.locator('[role="tooltip"]')
+                tooltip_count = tooltip.count()
+                logger.info(f"[Page] 找到 {tooltip_count} 个tooltip")
+
+                if tooltip_count > 0 and tooltip.first.is_visible():
+                    logger.info(f"[Page] tooltip可见，正在查找原因: {reason}")
+
+                    # 在tooltip内查找包含指定原因的文本元素
+                    # 使用contains而不是exact匹配，因为可能有空格
+                    reason_option = tooltip.locator(f'text={reason}')
+                    option_count = reason_option.count()
+                    logger.info(f"[Page] 在tooltip中找到 {option_count} 个'{reason}'选项")
+
+                    if option_count > 0:
+                        # 滚动到可见位置并点击
+                        reason_option.first.scroll_into_view_if_needed()
+                        self.page.wait_for_timeout(200)
+                        reason_option.first.click()
+                        logger.info(f"[Page] ✓ 在tooltip中成功点击: {reason}")
+                        self.page.wait_for_timeout(500)
+                        return {"success": True, "message": f"成功选择取消原因: {reason}"}
+                    else:
+                        logger.warning(f"[Page] tooltip中未找到'{reason}'，列出所有可用选项:")
+                        # 列出所有可见的选项用于调试
+                        all_options = tooltip.locator('div[class*="item"], span, p')
+                        for i in range(min(all_options.count(), 10)):
+                            try:
+                                opt_text = all_options.nth(i).inner_text()
+                                logger.debug(f"[Page]   选项{i}: {opt_text}")
+                            except:
+                                pass
+            except Exception as e:
+                logger.warning(f"[Page] tooltip策略失败: {e}")
+
+            # 策略2：使用get_by_text查找（更宽松的匹配）
+            try:
+                logger.info(f"[Page] 尝试get_by_text策略查找: {reason}")
+                option = self.page.get_by_text(reason, exact=True)
+                if option.count() > 0:
+                    for i in range(option.count()):
+                        opt = option.nth(i)
+                        if opt.is_visible():
+                            opt.click()
+                            logger.info(f"[Page] ✓ get_by_text成功点击: {reason} (索引: {i})")
+                            self.page.wait_for_timeout(500)
+                            return {"success": True, "message": f"成功选择取消原因: {reason}"}
+            except Exception as e:
+                logger.warning(f"[Page] get_by_text策略失败: {e}")
+
+            # 策略3：直接使用locator查找可见文本（全局查找）
+            try:
+                logger.info(f"[Page] 尝试全局locator策略查找: {reason}")
+                option = self.page.locator(f'text={reason}')
+                if option.count() > 0:
+                    logger.info(f"[Page] 全局找到 {option.count()} 个'{reason}'")
+                    # 找到第一个可见的
+                    for i in range(option.count()):
+                        opt = option.nth(i)
+                        if opt.is_visible():
+                            opt.click()
+                            logger.info(f"[Page] ✓ 全局locator成功点击: {reason} (索引: {i})")
+                            self.page.wait_for_timeout(500)
+                            return {"success": True, "message": f"成功选择取消原因: {reason}"}
+            except Exception as e:
+                logger.warning(f"[Page] 全局locator策略失败: {e}")
+
+            error_msg = f"未找到取消原因选项: {reason}"
+            logger.error(f"[Page] {error_msg}")
+
+            return {"success": False, "message": error_msg}
+
+        except Exception as e:
+            error_msg = f"选择取消原因失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 确认取消预约(self) -> Dict:
+        """
+        点击"确定取消"按钮确认取消预约
+        基于CDP探索：确定取消是tooltip中的StaticText元素 (uid=43_9)
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 确认取消预约")
+
+            # 等待一下让UI稳定
+            self.page.wait_for_timeout(500)
+
+            # 基于CDP探索：确定取消是tooltip中的StaticText，不是button！
+            # uid=43_9: StaticText "确定取消"
+
+            clicked = False
+
+            # 策略1：在tooltip中查找"确定取消"文本（最准确）
+            try:
+                tooltip = self.page.locator('[role="tooltip"]')
+                if tooltip.count() > 0 and tooltip.first.is_visible():
+                    confirm_text = tooltip.locator('text="确定取消"')
+                    if confirm_text.count() > 0 and confirm_text.first.is_visible():
+                        confirm_text.first.click()
+                        clicked = True
+                        logger.info(f"[Page] ✓ 在tooltip中找到并点击'确定取消'")
+            except Exception as e:
+                logger.debug(f"[Page] tooltip策略失败: {e}")
+
+            # 策略2：全局查找可见的"确定取消"文本
+            if not clicked:
+                try:
+                    confirm_selectors = [
+                        'text="确定取消"',
+                        ':text("确定取消")',
+                        'button:has-text("确定取消"):visible'
+                    ]
+
+                    for selector in confirm_selectors:
+                        try:
+                            confirm_btn = self.page.locator(selector)
+                            if confirm_btn.count() > 0:
+                                for i in range(confirm_btn.count()):
+                                    elem = confirm_btn.nth(i)
+                                    if elem.is_visible():
+                                        elem.click()
+                                        clicked = True
+                                        logger.info(f"[Page] ✓ 使用选择器 [{selector}] 点击'确定取消' (索引: {i})")
+                                        break
+                                if clicked:
+                                    break
+                        except Exception as e:
+                            logger.debug(f"[Page] 选择器 [{selector}] 失败: {e}")
+                            continue
+                except Exception as e:
+                    logger.debug(f"[Page] 全局查找策略失败: {e}")
+
+            if not clicked:
+                error_msg = "未找到确定取消按钮/文本"
+                logger.error(f"[Page] {error_msg}")
+                return {"success": False, "message": error_msg}
+
+            # 等待对话框关闭和页面更新
+            self.page.wait_for_timeout(2000)
+
+            logger.info("[Page] 成功确认取消预约")
+            return {"success": True, "message": "成功确认取消预约"}
+
+        except Exception as e:
+            error_msg = f"确认取消预约失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 检查预约是否存在(self, customer_name: str = None, phone: str = None) -> Dict:
+        """
+        检查指定客户或手机号的预约是否存在于当前视图
+        :param customer_name: 客户姓名（可选）
+        :param phone: 手机号（可选，支持模糊匹配如135****6633）
+        :return: {"exists": bool, "count": int, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 检查预约是否存在 - 客户: {customer_name}, 手机: {phone}")
+
+            search_text = customer_name or phone
+            if not search_text:
+                return {"exists": False, "count": 0, "message": "未提供搜索条件"}
+
+            # 向上滚动以确保能看到所有预约
+            self.向上滚动查看预约表(scroll_amount=500)
+            self.page.wait_for_timeout(800)
+
+            # 使用多种选择器查找包含客户信息的预约卡片（基于实际页面结构）
+            card_selectors = [
+                '.t_r_content',  # 预约卡片内容区域
+                '.emp-event-list',  # 预约事件列表
+                '[class*="event"]',  # 包含event的元素
+                'div:has-text("09:00-10:00")'  # 包含时间段的div
+            ]
+
+            found_count = 0
+            found_cards_info = []
+
+            for selector in card_selectors:
+                try:
+                    cards = self.page.locator(selector)
+                    count = cards.count()
+
+                    for i in range(count):
+                        try:
+                            card = cards.nth(i)
+                            if not card.is_visible():
+                                continue
+
+                            card_text = card.inner_text()
+
+                            # 检查是否包含客户姓名或手机号
+                            if (customer_name and customer_name in card_text) or (phone and phone in card_text):
+                                # 排除已取消的预约（检查文本中不包含"已取消"）
+                                if '已取消' not in card_text and '已离店' not in card_text:
+                                    found_count += 1
+
+                                    # 提取关键信息用于日志
+                                    time_match = re.search(r'(\d{2}:\d{2}-\d{2}:\d{2})', card_text)
+                                    time_info = time_match.group(1) if time_match else "未知时间"
+
+                                    found_cards_info.append(f"卡片#{i + 1}: {time_info}")
+                                    logger.info(
+                                        f"[Page] ✓ 找到有效的预约卡片 (选择器: {selector}, 索引: {i}): {time_info}")
+                                    break  # 每个选择器只计数一次
+                                else:
+                                    logger.debug(f"[Page] 跳过已取消/已离店的预约 (索引: {i})")
+
+                        except Exception as e:
+                            logger.debug(f"[Page] 检查卡片时出错: {e}")
+                            continue
+
+                    if found_count > 0:
+                        break  # 已经找到了，不需要继续检查其他选择器
+
+                except Exception as e:
+                    logger.debug(f"[Page] 选择器 [{selector}] 查找失败: {e}")
+                    continue
+
+            exists = found_count > 0
+            details = "; ".join(found_cards_info) if found_cards_info else "无"
+            message = f"找到 {found_count} 个有效(未取消)的预约 - {details}" if exists else "未找到有效(未取消)的预约"
+
+            logger.info(f"[Page] 检查结果: {message}")
+            return {"exists": exists, "count": found_count, "message": message}
+
+        except Exception as e:
+            error_msg = f"检查预约存在性失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"exists": False, "count": 0, "message": error_msg}

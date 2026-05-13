@@ -1446,3 +1446,311 @@ class 店端_预约主页(BasePage):
             error_msg = f"检查预约存在性失败: {str(e)}"
             logger.error(f"[Page] {error_msg}")
             return {"exists": False, "count": 0, "message": error_msg}
+
+    # ========== 列表视图相关方法 ==========
+
+    @property
+    def 列表视图按钮(self) -> Locator:
+        """列表视图切换按钮"""
+        return self.page.locator('button:has-text("列表视图"), button:has-text("表格视图")').first
+
+    @property
+    def 表格视图按钮(self) -> Locator:
+        """表格视图切换按钮（和列表视图是同一个按钮，只是文字不同）"""
+        return self.page.locator('button:has-text("列表视图"), button:has-text("表格视图")').first
+
+    def 切换到列表视图(self) -> Dict:
+        """
+        切换到列表视图（表格视图）
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 切换到列表视图")
+
+            # 检查当前是否已经是列表视图
+            list_view_indicator = self.page.locator('text="预约日期:"').or_(self.page.locator('text="预约状态:"'))
+            if list_view_indicator.count() > 0 and list_view_indicator.first.is_visible():
+                logger.info("[Page] 当前已经是列表视图")
+                return {"success": True, "message": "当前已经是列表视图"}
+
+            # 点击列表视图按钮
+            self.列表视图按钮.wait_for(state="visible", timeout=5000)
+            self.列表视图按钮.click()
+
+            # 等待列表视图加载完成（等待筛选条件出现）
+            self.page.wait_for_selector('text="预约日期:"', state="visible", timeout=10000)
+            self.page.wait_for_timeout(1000)
+
+            logger.info("[Page] ✓ 成功切换到列表视图")
+            return {"success": True, "message": "成功切换到列表视图"}
+
+        except Exception as e:
+            error_msg = f"切换到列表视图失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 选择预约日期筛选(self, date_filter: str) -> Dict:
+        """
+        选择预约日期筛选条件
+        :param date_filter: 日期筛选条件，可选值："全部", "今天", "近一周", "本月", "今天及以后"
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 选择预约日期筛选: {date_filter}")
+
+            # 等待筛选区域加载
+            self.page.wait_for_selector('text="预约日期:"', state="visible", timeout=5000)
+
+            # 使用更可靠的定位方式：先找到预约日期标签，然后找兄弟元素
+            date_section = self.page.locator('text="预约日期:"').first.locator("..")
+            date_option = date_section.locator(f'text="{date_filter}"').first
+
+            if date_option.count() == 0:
+                # 备用策略：全局查找
+                date_option = self.page.get_by_text(date_filter, exact=True).first
+
+            date_option.wait_for(state="visible", timeout=5000)
+            date_option.click()
+
+            # 等待列表刷新
+            self.page.wait_for_timeout(1500)
+
+            logger.info(f"[Page] ✓ 已选择预约日期筛选: {date_filter}")
+            return {"success": True, "message": f"已选择预约日期筛选: {date_filter}"}
+
+        except Exception as e:
+            error_msg = f"选择预约日期筛选失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 选择预约状态筛选(self, status_filter: str) -> Dict:
+        """
+        选择预约状态筛选条件
+        :param status_filter: 状态筛选条件，可选值："全部", "未到店", "已到店", "已离店", "已取消"
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 选择预约状态筛选: {status_filter}")
+
+            # 等待筛选区域加载
+            self.page.wait_for_selector('text="预约状态:"', state="visible", timeout=5000)
+
+            # 找到预约状态标签，然后找兄弟元素
+            status_section = self.page.locator('text="预约状态:"').first.locator("..")
+            status_option = status_section.locator(f'text="{status_filter}"').first
+
+            if status_option.count() == 0:
+                # 备用策略：全局查找
+                status_option = self.page.get_by_text(status_filter, exact=True).first
+
+            status_option.wait_for(state="visible", timeout=5000)
+            status_option.click()
+
+            # 等待列表刷新
+            self.page.wait_for_timeout(1500)
+
+            logger.info(f"[Page] ✓ 已选择预约状态筛选: {status_filter}")
+            return {"success": True, "message": f"已选择预约状态筛选: {status_filter}"}
+
+        except Exception as e:
+            error_msg = f"选择预约状态筛选失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 搜索客户(self, keyword: str) -> Dict:
+        """
+        在列表视图中搜索客户
+        :param keyword: 搜索关键词（客户姓名/手机/卡号）
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 搜索客户: {keyword}")
+
+            # 找到搜索输入框
+            search_input = self.page.get_by_placeholder("客户姓名/手机/卡号")
+            search_input.wait_for(state="visible", timeout=5000)
+
+            # 清空并输入关键词
+            search_input.clear()
+            search_input.fill(keyword)
+
+            # 点击搜索按钮
+            search_button = self.page.locator('button:has-text("搜索")').first
+            search_button.click()
+
+            # 等待搜索结果加载
+            self.page.wait_for_timeout(1500)
+
+            logger.info(f"[Page] ✓ 已搜索客户: {keyword}")
+            return {"success": True, "message": f"已搜索客户: {keyword}"}
+
+        except Exception as e:
+            error_msg = f"搜索客户失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 获取预约列表数据(self) -> Dict:
+        """
+        获取当前列表视图中的预约数据
+        :return: {"success": bool, "data": list, "message": str, "total_count": int}
+        """
+        try:
+            logger.info("[Page] 获取预约列表数据")
+
+            # 等待列表加载完成
+            self.page.wait_for_selector('text="客户姓名"', state="visible", timeout=5000)
+
+            # 获取所有行数据
+            rows = self.page.locator(
+                'table tbody tr, [role="rowgroup"] > div, .el-table__body-wrapper tbody tr').all()
+
+            data = []
+            for row in rows:
+                try:
+                    # 获取行内所有文本
+                    cells = row.locator('td, .cell').all_inner_texts()
+                    if len(cells) >= 5:  # 确保有足够的列数据
+                        # 尝试智能解析列数据
+                        # 表格列可能是: 客户姓名 | 手机号 | 预约日期 | 时间 | 服务人员 | 预约项目 | 预约状态 | 备注
+                        # 或者: 序号 | 客户姓名 | 手机号 | 预约日期 | 时间 | 服务人员 | 预约项目 | 预约状态
+
+                        # 找到包含客户姓名的列（通常包含"预约自动化客户"或看起来像姓名的文本）
+                        customer_name = ""
+                        phone = ""
+                        date = ""
+                        time = ""
+                        employee = ""
+                        project = ""
+                        status = ""
+                        remark = ""
+
+                        for i, cell in enumerate(cells):
+                            cell_text = cell.strip()
+                            # 跳过纯数字（可能是序号）
+                            if cell_text.isdigit():
+                                continue
+                            # 识别手机号
+                            if cell_text.replace("-", "").isdigit() and len(cell_text.replace("-", "")) >= 8:
+                                phone = cell_text
+                                continue
+                            # 识别日期格式
+                            if "-" in cell_text and len(cell_text.split("-")[0]) == 4:
+                                date = cell_text
+                                continue
+                            # 识别时间格式
+                            if ":" in cell_text and ("-" in cell_text or "~" in cell_text):
+                                time = cell_text
+                                continue
+                            # 识别状态
+                            if cell_text in ["未到店", "已到店", "已离店", "已取消"]:
+                                status = cell_text
+                                continue
+                            # 识别客户姓名（包含"预约自动化客户"）
+                            if "预约自动化客户" in cell_text:
+                                customer_name = cell_text
+                                continue
+                            # 服务人员（通常是单个人名）
+                            if len(cell_text) <= 10 and not customer_name:
+                                employee = cell_text
+                                continue
+                            # 预约项目（通常包含"项目"或较长）
+                            if len(cell_text) > 5:
+                                project = cell_text
+                                continue
+
+                        # 如果智能解析失败，使用默认位置
+                        if not customer_name and len(cells) > 0:
+                            customer_name = cells[0].strip()
+                        if not phone and len(cells) > 1:
+                            phone = cells[1].strip()
+                        if not date and len(cells) > 2:
+                            date = cells[2].strip()
+                        if not time and len(cells) > 3:
+                            time = cells[3].strip()
+                        if not employee and len(cells) > 4:
+                            employee = cells[4].strip()
+                        if not project and len(cells) > 5:
+                            project = cells[5].strip()
+                        if not status and len(cells) > 6:
+                            status = cells[6].strip()
+
+                        row_data = {
+                            "客户姓名": customer_name,
+                            "手机号": phone,
+                            "预约日期": date,
+                            "时间": time,
+                            "服务人员": employee,
+                            "预约项目": project,
+                            "预约状态": status,
+                            "备注": remark
+                        }
+                        data.append(row_data)
+                except Exception as e:
+                    logger.debug(f"[Page] 解析行数据时出错: {e}")
+                    continue
+
+            # 获取总数量
+            total_count = len(data)
+
+            logger.info(f"[Page] ✓ 获取到 {total_count} 条预约数据")
+            return {
+                "success": True,
+                "data": data,
+                "total_count": total_count,
+                "message": f"获取到 {total_count} 条预约数据"
+            }
+
+        except Exception as e:
+            error_msg = f"获取预约列表数据失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "data": [], "total_count": 0, "message": error_msg}
+
+    def 获取预约列表文本内容(self) -> str:
+        """
+        获取列表视图的文本内容（用于Allure附件）
+        :return: 列表文本内容
+        """
+        try:
+            # 获取整个列表区域的文本
+            list_container = self.page.locator('[role="rowgroup"], table tbody, .el-table__body-wrapper').first
+            if list_container.count() > 0:
+                return list_container.inner_text()
+            return ""
+        except Exception as e:
+            logger.error(f"[Page] 获取列表文本内容失败: {e}")
+            return ""
+
+    def 获取当前筛选条件(self) -> Dict:
+        """
+        获取当前应用的筛选条件
+        :return: {"date_filter": str, "status_filter": str}
+        """
+        try:
+            result = {"date_filter": "全部", "status_filter": "全部"}
+
+            # 查找被选中的日期筛选（通常有active类或其他标记）
+            date_section = self.page.locator('text="预约日期:"').first.locator("..")
+            date_options = ["全部", "今天", "近一周", "本月", "今天及以后"]
+            for option in date_options:
+                option_locator = date_section.locator(f'text="{option}"').first
+                if option_locator.count() > 0:
+                    class_attr = option_locator.get_attribute("class") or ""
+                    if "active" in class_attr or "selected" in class_attr:
+                        result["date_filter"] = option
+                        break
+
+            # 查找被选中的状态筛选
+            status_section = self.page.locator('text="预约状态:"').first.locator("..")
+            status_options = ["全部", "未到店", "已到店", "已离店", "已取消"]
+            for option in status_options:
+                option_locator = status_section.locator(f'text="{option}"').first
+                if option_locator.count() > 0:
+                    class_attr = option_locator.get_attribute("class") or ""
+                    if "active" in class_attr or "selected" in class_attr:
+                        result["status_filter"] = option
+                        break
+
+            return result
+        except Exception as e:
+            logger.error(f"[Page] 获取当前筛选条件失败: {e}")
+            return {"date_filter": "全部", "status_filter": "全部"}

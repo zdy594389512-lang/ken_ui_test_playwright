@@ -530,3 +530,338 @@ class ShopAppointmentFlow:
             import traceback
             logger.error(f"[Flow] 异常堆栈:\n{traceback.format_exc()}")
             return {"success": False, "message": error_msg}
+
+
+
+    # ========== 预约列表查询相关方法 ==========
+
+    def 切换到列表视图(self) -> Dict:
+        """
+        切换到列表视图
+        :return: {"success": bool, "message": str}
+        """
+        logger.info("[Flow] 切换到列表视图")
+        return self.schedule_main_page.切换到列表视图()
+
+    def 按日期筛选预约(self, date_filter: str) -> Dict:
+        """
+        按预约日期筛选预约列表
+        :param date_filter: 日期筛选条件, 可选值: "全部", "今天", "近一周", "本月", "今天及以后"
+        :return: {"success": bool, "message": str, "data": list, "total_count": int}
+        """
+        try:
+            logger.info(f"[Flow] 按日期筛选预约: {date_filter}")
+
+            with allure.step(f"选择预约日期筛选: {date_filter}"):
+                # 选择日期筛选条件
+                result = self.schedule_main_page.选择预约日期筛选(date_filter)
+                if not result["success"]:
+                    return {"success": False, "message": result["message"], "data": [], "total_count": 0}
+
+                # 等待列表刷新
+                self.page.wait_for_timeout(1000)
+
+                # 获取列表数据
+                list_result = self.schedule_main_page.获取预约列表数据()
+
+                # 附加到Allure报告
+                if list_result["success"]:
+                    content = f"""预约日期筛选: {date_filter}
+查询结果: 共 {list_result['total_count']} 条记录
+
+数据详情:
+"""
+                    for i, item in enumerate(list_result["data"][:10], 1):  # 只显示前10条
+                        content += f"""
+{i}. {item.get('客户姓名', '')} | {item.get('手机号', '')}
+   日期: {item.get('预约日期', '')} 时间: {item.get('时间', '')}
+   状态: {item.get('预约状态', '')} 服务人员: {item.get('服务人员', '')}
+   项目: {item.get('预约项目', '')}
+"""
+                    if list_result['total_count'] > 10:
+                        content += f"\n... 还有 {list_result['total_count'] - 10} 条记录 ..."
+
+                    allure.attach(content, name=f"日期筛选-{date_filter}", attachment_type=allure.attachment_type.TEXT)
+
+                return {
+                    "success": True,
+                    "message": f"日期筛选完成: {date_filter}",
+                    "data": list_result.get("data", []),
+                    "total_count": list_result.get("total_count", 0)
+                }
+
+        except Exception as e:
+            error_msg = f"按日期筛选预约失败: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            return {"success": False, "message": error_msg, "data": [], "total_count": 0}
+
+    def 按状态筛选预约(self, status_filter: str) -> Dict:
+        """
+        按预约状态筛选预约列表
+        :param status_filter: 状态筛选条件, 可选值: "全部", "未到店", "已到店", "已离店", "已取消"
+        :return: {"success": bool, "message": str, "data": list, "total_count": int}
+        """
+        try:
+            logger.info(f"[Flow] 按状态筛选预约: {status_filter}")
+
+            with allure.step(f"选择预约状态筛选: {status_filter}"):
+                # 选择状态筛选条件
+                result = self.schedule_main_page.选择预约状态筛选(status_filter)
+                if not result["success"]:
+                    return {"success": False, "message": result["message"], "data": [], "total_count": 0}
+
+                # 等待列表刷新
+                self.page.wait_for_timeout(1000)
+
+                # 获取列表数据
+                list_result = self.schedule_main_page.获取预约列表数据()
+
+                # 附加到Allure报告
+                if list_result["success"]:
+                    content = f"""预约状态筛选: {status_filter}
+查询结果: 共 {list_result['total_count']} 条记录
+
+数据详情:
+"""
+                    for i, item in enumerate(list_result["data"][:10], 1):
+                        content += f"""
+{i}. {item.get('客户姓名', '')} | {item.get('手机号', '')}
+   日期: {item.get('预约日期', '')} 时间: {item.get('时间', '')}
+   状态: {item.get('预约状态', '')} 服务人员: {item.get('服务人员', '')}
+   项目: {item.get('预约项目', '')}
+"""
+                    if list_result['total_count'] > 10:
+                        content += f"\n... 还有 {list_result['total_count'] - 10} 条记录 ..."
+
+                    allure.attach(content, name=f"状态筛选-{status_filter}", attachment_type=allure.attachment_type.TEXT)
+
+                return {
+                    "success": True,
+                    "message": f"状态筛选完成: {status_filter}",
+                    "data": list_result.get("data", []),
+                    "total_count": list_result.get("total_count", 0)
+                }
+
+        except Exception as e:
+            error_msg = f"按状态筛选预约失败: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            return {"success": False, "message": error_msg, "data": [], "total_count": 0}
+
+    def 组合筛选预约(self, date_filter: str = None, status_filter: str = None) -> Dict:
+        """
+        组合筛选预约（日期+状态）
+        :param date_filter: 日期筛选条件
+        :param status_filter: 状态筛选条件
+        :return: {"success": bool, "message": str, "data": list, "total_count": int}
+        """
+        try:
+            logger.info(f"[Flow] 组合筛选预约 - 日期: {date_filter}, 状态: {status_filter}")
+
+            step_name = "组合筛选"
+            if date_filter:
+                step_name += f" 日期:{date_filter}"
+            if status_filter:
+                step_name += f" 状态:{status_filter}"
+
+            with allure.step(step_name):
+                # 应用日期筛选
+                if date_filter:
+                    result = self.schedule_main_page.选择预约日期筛选(date_filter)
+                    if not result["success"]:
+                        return {"success": False, "message": result["message"], "data": [], "total_count": 0}
+                    self.page.wait_for_timeout(800)
+
+                # 应用状态筛选
+                if status_filter:
+                    result = self.schedule_main_page.选择预约状态筛选(status_filter)
+                    if not result["success"]:
+                        return {"success": False, "message": result["message"], "data": [], "total_count": 0}
+                    self.page.wait_for_timeout(800)
+
+                # 获取列表数据
+                list_result = self.schedule_main_page.获取预约列表数据()
+
+                # 附加到Allure报告
+                if list_result["success"]:
+                    filter_desc = []
+                    if date_filter:
+                        filter_desc.append(f"日期:{date_filter}")
+                    if status_filter:
+                        filter_desc.append(f"状态:{status_filter}")
+
+                    content = f"""组合筛选条件: {', '.join(filter_desc) if filter_desc else '无'}
+查询结果: 共 {list_result['total_count']} 条记录
+
+数据详情:
+"""
+                    for i, item in enumerate(list_result["data"][:10], 1):
+                        content += f"""
+{i}. {item.get('客户姓名', '')} | {item.get('手机号', '')}
+   日期: {item.get('预约日期', '')} 时间: {item.get('时间', '')}
+   状态: {item.get('预约状态', '')} 服务人员: {item.get('服务人员', '')}
+   项目: {item.get('预约项目', '')}
+"""
+                    if list_result['total_count'] > 10:
+                        content += f"\n... 还有 {list_result['total_count'] - 10} 条记录 ..."
+
+                    allure.attach(content, name=f"组合筛选-{','.join(filter_desc)}", attachment_type=allure.attachment_type.TEXT)
+
+                return {
+                    "success": True,
+                    "message": f"组合筛选完成",
+                    "data": list_result.get("data", []),
+                    "total_count": list_result.get("total_count", 0)
+                }
+
+        except Exception as e:
+            error_msg = f"组合筛选预约失败: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            return {"success": False, "message": error_msg, "data": [], "total_count": 0}
+
+    def 搜索客户预约(self, keyword: str) -> Dict:
+        """
+        搜索客户预约
+        :param keyword: 搜索关键词
+        :return: {"success": bool, "message": str, "data": list, "total_count": int}
+        """
+        try:
+            logger.info(f"[Flow] 搜索客户预约: {keyword}")
+
+            with allure.step(f"搜索客户: {keyword}"):
+                # 执行搜索
+                result = self.schedule_main_page.搜索客户(keyword)
+                if not result["success"]:
+                    return {"success": False, "message": result["message"], "data": [], "total_count": 0}
+
+                # 等待搜索结果加载
+                self.page.wait_for_timeout(1000)
+
+                # 获取列表数据
+                list_result = self.schedule_main_page.获取预约列表数据()
+
+                # 附加到Allure报告
+                if list_result["success"]:
+                    content = f"""搜索关键词: {keyword}
+查询结果: 共 {list_result['total_count']} 条记录
+
+数据详情:
+"""
+                    for i, item in enumerate(list_result["data"], 1):
+                        content += f"""
+{i}. {item.get('客户姓名', '')} | {item.get('手机号', '')}
+   日期: {item.get('预约日期', '')} 时间: {item.get('时间', '')}
+   状态: {item.get('预约状态', '')} 服务人员: {item.get('服务人员', '')}
+   项目: {item.get('预约项目', '')}
+"""
+
+                    allure.attach(content, name=f"搜索-{keyword}", attachment_type=allure.attachment_type.TEXT)
+
+                return {
+                    "success": True,
+                    "message": f"搜索完成: {keyword}",
+                    "data": list_result.get("data", []),
+                    "total_count": list_result.get("total_count", 0)
+                }
+
+        except Exception as e:
+            error_msg = f"搜索客户预约失败: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            return {"success": False, "message": error_msg, "data": [], "total_count": 0}
+
+    def 预约列表查询完整流程(self) -> Dict:
+        """
+        预约列表查询完整流程（包含各种筛选组合）
+        :return: {"success": bool, "message": str, "results": list}
+        """
+        try:
+            logger.info("========== 开始预约列表查询完整流程 ==========")
+
+            results = []
+
+            # ========== 步骤1: 切换到列表视图 ==========
+            with allure.step("步骤1: 切换到列表视图"):
+                logger.info("[Flow] 步骤1: 切换到列表视图")
+                result = self.切换到列表视图()
+                if not result["success"]:
+                    return {"success": False, "message": f"切换到列表视图失败: {result['message']}", "results": []}
+                logger.info("[Flow] ✓ 已切换到列表视图")
+                results.append({"step": "切换到列表视图", "success": True})
+
+            # ========== 步骤2: 预约日期筛选测试 ==========
+            date_filters = ["全部", "今天", "近一周", "本月", "今天及以后"]
+            for date_filter in date_filters:
+                with allure.step(f"步骤2.{date_filters.index(date_filter)+1}: 日期筛选 - {date_filter}"):
+                    logger.info(f"[Flow] 日期筛选: {date_filter}")
+                    result = self.按日期筛选预约(date_filter)
+                    if result["success"]:
+                        logger.info(f"[Flow] ✓ 日期筛选 [{date_filter}] 完成，共 {result['total_count']} 条")
+                    else:
+                        logger.warning(f"[Flow] ⚠ 日期筛选 [{date_filter}] 失败: {result['message']}")
+                    results.append({"step": f"日期筛选-{date_filter}", "success": result["success"], "count": result.get("total_count", 0)})
+
+            # ========== 步骤3: 预约状态筛选测试 ==========
+            status_filters = ["全部", "未到店", "已到店", "已离店", "已取消"]
+            for status_filter in status_filters:
+                with allure.step(f"步骤3.{status_filters.index(status_filter)+1}: 状态筛选 - {status_filter}"):
+                    logger.info(f"[Flow] 状态筛选: {status_filter}")
+                    result = self.按状态筛选预约(status_filter)
+                    if result["success"]:
+                        logger.info(f"[Flow] ✓ 状态筛选 [{status_filter}] 完成，共 {result['total_count']} 条")
+                    else:
+                        logger.warning(f"[Flow] ⚠ 状态筛选 [{status_filter}] 失败: {result['message']}")
+                    results.append({"step": f"状态筛选-{status_filter}", "success": result["success"], "count": result.get("total_count", 0)})
+
+            # ========== 步骤4: 组合筛选测试 ==========
+            with allure.step("步骤4: 组合筛选测试"):
+                logger.info("[Flow] 步骤4: 组合筛选测试")
+
+                # 组合1: 今天 + 未到店
+                result = self.组合筛选预约(date_filter="今天", status_filter="未到店")
+                if result["success"]:
+                    logger.info(f"[Flow] ✓ 组合筛选 [今天+未到店] 完成，共 {result['total_count']} 条")
+                results.append({"step": "组合筛选-今天+未到店", "success": result["success"], "count": result.get("total_count", 0)})
+
+                # 组合2: 近一周 + 已离店
+                result = self.组合筛选预约(date_filter="近一周", status_filter="已离店")
+                if result["success"]:
+                    logger.info(f"[Flow] ✓ 组合筛选 [近一周+已离店] 完成，共 {result['total_count']} 条")
+                results.append({"step": "组合筛选-近一周+已离店", "success": result["success"], "count": result.get("total_count", 0)})
+
+                # 组合3: 本月 + 已取消
+                result = self.组合筛选预约(date_filter="本月", status_filter="已取消")
+                if result["success"]:
+                    logger.info(f"[Flow] ✓ 组合筛选 [本月+已取消] 完成，共 {result['total_count']} 条")
+                results.append({"step": "组合筛选-本月+已取消", "success": result["success"], "count": result.get("total_count", 0)})
+
+            # ========== 步骤5: 客户搜索测试 ==========
+            with allure.step("步骤5: 客户搜索测试"):
+                logger.info("[Flow] 步骤5: 客户搜索测试")
+
+                # 搜索测试客户
+                test_customers = ["人端-预约自动化客户-勿动", "店端-预约自动化客户-勿动"]
+                for customer in test_customers:
+                    result = self.搜索客户预约(customer)
+                    if result["success"]:
+                        logger.info(f"[Flow] ✓ 搜索客户 [{customer}] 完成，共 {result['total_count']} 条")
+                    else:
+                        logger.warning(f"[Flow] ⚠ 搜索客户 [{customer}] 失败: {result['message']}")
+                    results.append({"step": f"搜索-{customer}", "success": result["success"], "count": result.get("total_count", 0)})
+
+                # 重置搜索（搜索空字符串或点击重置）
+                logger.info("[Flow] 重置搜索条件")
+                self.schedule_main_page.搜索客户("")
+                self.page.wait_for_timeout(800)
+
+            logger.info("========== 预约列表查询完整流程完成 ==========")
+            return {
+                "success": True,
+                "message": "预约列表查询完整流程成功完成",
+                "results": results
+            }
+
+        except Exception as e:
+            error_msg = f"预约列表查询流程异常: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            import traceback
+            logger.error(f"[Flow] 异常堆栈:\n{traceback.format_exc()}")
+            return {"success": False, "message": error_msg, "results": []}

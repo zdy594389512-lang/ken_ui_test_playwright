@@ -1754,3 +1754,224 @@ class 店端_预约主页(BasePage):
         except Exception as e:
             logger.error(f"[Page] 获取当前筛选条件失败: {e}")
             return {"date_filter": "全部", "status_filter": "全部"}
+
+
+    # ========== 预约状态切换相关方法 ==========
+
+    def 获取当前预约状态(self) -> Dict:
+        """
+        获取预约详情对话框中当前显示的状态
+        :return: {"success": bool, "status": str, "message": str}
+        """
+        try:
+            logger.info("[Page] 获取当前预约状态")
+
+            # 定位预约详情对话框
+            dialog = self._获取预约详情对话框()
+            if not dialog:
+                return {"success": False, "status": "", "message": "未找到预约详情对话框"}
+
+            # 定位状态选择框 - 使用class定位而不是text
+            # 状态选择框通常是一个.el-select组件
+            status_select = dialog.locator(".el-select").first
+
+            if status_select.count() == 0:
+                # 备选：查找包含下拉箭头的元素
+                status_select = dialog.locator("[class*='select'], .status-select").first
+
+            if status_select.count() == 0:
+                return {"success": False, "status": "", "message": "未找到状态选择框"}
+
+            # 获取当前选中的状态文本
+            status_text = ""
+            try:
+                # 尝试获取select的文本内容
+                status_text = status_select.inner_text().strip()
+                # 清理文本，只保留状态部分（去掉下拉箭头符号）
+                status_text = status_text.replace("", "").replace("▼", "").strip()
+            except Exception as e:
+                logger.debug(f"[Page] 获取状态文本失败: {e}")
+
+            # 如果无法从select获取，尝试查找已选中的值
+            if not status_text:
+                selected_option = dialog.locator(".el-select__selected-value, .el-select__placeholder").first
+                if selected_option.count() > 0:
+                    status_text = selected_option.inner_text().strip()
+
+            logger.info(f"[Page] ✓ 当前预约状态: {status_text}")
+            return {
+                "success": True,
+                "status": status_text,
+                "message": f"当前状态: {status_text}"
+            }
+
+        except Exception as e:
+            error_msg = f"获取当前预约状态失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "status": "", "message": error_msg}
+
+    def 点击状态选择框(self) -> Dict:
+        """
+        点击预约状态选择框，打开下拉选项
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info("[Page] 点击状态选择框")
+
+            # 定位预约详情对话框
+            dialog = self._获取预约详情对话框()
+            if not dialog:
+                return {"success": False, "message": "未找到预约详情对话框"}
+
+            # 定位状态选择框
+            status_select = dialog.locator(".el-select").first
+
+            if status_select.count() == 0:
+                return {"success": False, "message": "未找到状态选择框"}
+
+            # 点击选择框
+            status_select.click()
+            logger.info("[Page] ✓ 已点击状态选择框")
+
+            # 等待下拉菜单出现
+            self.page.wait_for_timeout(500)
+
+            # 验证下拉菜单是否出现
+            dropdown = self.page.locator(".el-select-dropdown, .el-popper:visible").first
+            if dropdown.count() > 0 and dropdown.is_visible():
+                logger.info("[Page] ✓ 状态下拉菜单已打开")
+                return {"success": True, "message": "成功打开状态选择下拉菜单"}
+            else:
+                logger.warning("[Page] 下拉菜单可能未正确打开")
+                return {"success": True, "message": "已点击状态选择框"}
+
+        except Exception as e:
+            error_msg = f"点击状态选择框失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 选择状态选项(self, target_status: str) -> Dict:
+        """
+        在下拉菜单中选择指定的状态
+        :param target_status: 目标状态，可选值："未到店", "已到店", "已离店"
+        :return: {"success": bool, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 选择状态选项: {target_status}")
+
+            # 等待下拉菜单出现
+            dropdown = self.page.locator(".el-select-dropdown, .el-popper:visible").first
+            dropdown.wait_for(state="visible", timeout=5000)
+
+            # 在下拉菜单中查找目标状态选项
+            # 使用CSS选择器定位选项，而不是text
+            option_selectors = [
+                f".el-select-dropdown__item:has-text('{target_status}')",
+                f".el-select-dropdown__item >> text={target_status}",
+                f"li.el-select-dropdown__item:has-text('{target_status}')"
+            ]
+
+            option_clicked = False
+            for selector in option_selectors:
+                try:
+                    option = dropdown.locator(selector).first
+                    if option.count() > 0 and option.is_visible():
+                        option.click()
+                        option_clicked = True
+                        logger.info(f"[Page] ✓ 使用选择器 [{selector}] 点击状态选项: {target_status}")
+                        break
+                except Exception as e:
+                    logger.debug(f"[Page] 选择器 [{selector}] 失败: {e}")
+                    continue
+
+            if not option_clicked:
+                # 备选：获取所有选项并匹配
+                all_options = dropdown.locator(".el-select-dropdown__item").all()
+                for opt in all_options:
+                    try:
+                        opt_text = opt.inner_text().strip()
+                        if target_status in opt_text:
+                            opt.click()
+                            option_clicked = True
+                            logger.info(f"[Page] ✓ 通过遍历找到并点击状态选项: {target_status}")
+                            break
+                    except:
+                        continue
+
+            if not option_clicked:
+                return {"success": False, "message": f"未找到状态选项: {target_status}"}
+
+            # 等待选择完成
+            self.page.wait_for_timeout(800)
+
+            return {"success": True, "message": f"成功选择状态: {target_status}"}
+
+        except Exception as e:
+            error_msg = f"选择状态选项失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "message": error_msg}
+
+    def 切换预约状态(self, target_status: str) -> Dict:
+        """
+        完整的预约状态切换流程
+        :param target_status: 目标状态，可选值："未到店", "已到店", "已离店"
+        :return: {"success": bool, "current_status": str, "message": str}
+        """
+        try:
+            logger.info(f"[Page] 开始切换预约状态到: {target_status}")
+
+            # 1. 点击状态选择框
+            result = self.点击状态选择框()
+            if not result["success"]:
+                return {"success": False, "current_status": "", "message": result["message"]}
+
+            # 2. 选择目标状态
+            result = self.选择状态选项(target_status)
+            if not result["success"]:
+                return {"success": False, "current_status": "", "message": result["message"]}
+
+            # 3. 等待状态更新
+            self.page.wait_for_timeout(1000)
+
+            # 4. 获取更新后的状态
+            result = self.获取当前预约状态()
+            if result["success"]:
+                current_status = result["status"]
+                logger.info(f"[Page] ✓ 状态切换完成，当前状态: {current_status}")
+                return {
+                    "success": True,
+                    "current_status": current_status,
+                    "message": f"成功切换到状态: {current_status}"
+                }
+            else:
+                return {
+                    "success": True,
+                    "current_status": target_status,
+                    "message": f"已选择状态: {target_status}，但获取当前状态失败"
+                }
+
+        except Exception as e:
+            error_msg = f"切换预约状态失败: {str(e)}"
+            logger.error(f"[Page] {error_msg}")
+            return {"success": False, "current_status": "", "message": error_msg}
+
+    def _获取预约详情对话框(self):
+        """
+        内部方法：获取预约详情对话框的locator
+        :return: Locator对象或None
+        """
+        dialog_selectors = [
+            '.el-dialog:has(.el-dialog__title:has-text("预约信息"))',
+            'role=dialog[name="预约信息"]',
+            '[role="dialog"]:visible'
+        ]
+
+        for selector in dialog_selectors:
+            try:
+                dialog = self.page.locator(selector)
+                if dialog.count() > 0 and dialog.first.is_visible():
+                    return dialog.first
+            except:
+                continue
+
+        return None

@@ -23,7 +23,7 @@ TEST_DATA = {
 }
 
 
-@allure.feature("店端-预约模块")
+@allure.feature("店端 - 预约模块")
 @allure.story("取消预约")
 class TestShopAppointmentCancel:
 

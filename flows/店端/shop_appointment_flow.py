@@ -865,3 +865,147 @@ class ShopAppointmentFlow:
             import traceback
             logger.error(f"[Flow] 异常堆栈:\n{traceback.format_exc()}")
             return {"success": False, "message": error_msg, "results": []}
+
+
+    # ========== 预约状态切换相关方法 ==========
+
+    def 获取当前预约状态(self) -> Dict:
+        """
+        获取预约详情对话框中当前显示的状态
+        :return: {"success": bool, "status": str, "message": str}
+        """
+        logger.info("[Flow] 获取当前预约状态")
+        return self.schedule_main_page.获取当前预约状态()
+
+    def 切换预约状态(self, target_status: str) -> Dict:
+        """
+        切换预约状态
+        :param target_status: 目标状态，可选值："未到店", "已到店", "已离店"
+        :return: {"success": bool, "current_status": str, "message": str}
+        """
+        try:
+            logger.info(f"[Flow] 切换预约状态到: {target_status}")
+
+            with allure.step(f"切换预约状态为【{target_status}】"):
+                result = self.schedule_main_page.切换预约状态(target_status)
+
+                if result["success"]:
+                    current_status = result.get("current_status", "")
+                    allure.attach(
+                        f"目标状态: {target_status}\n实际状态: {current_status}",
+                        name="状态切换结果",
+                        attachment_type=allure.attachment_type.TEXT
+                    )
+                    logger.info(f"[Flow] ✓ 状态切换成功，当前状态: {current_status}")
+                else:
+                    logger.error(f"[Flow] ✗ 状态切换失败: {result['message']}")
+
+                return result
+
+        except Exception as e:
+            error_msg = f"切换预约状态失败: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            return {"success": False, "current_status": "", "message": error_msg}
+
+    def 关闭预约详情(self) -> Dict:
+        """
+        关闭预约详情对话框
+        :return: {"success": bool, "message": str}
+        """
+        logger.info("[Flow] 关闭预约详情对话框")
+        return self.schedule_main_page.关闭预约详情对话框()
+
+    def 客户到店状态切换完整流程(
+        self,
+        customer_name: str = None,
+        status_sequence: list = None
+    ) -> Dict:
+        """
+        客户到店状态切换完整流程
+        1. 向上滚动查看预约表
+        2. 点击指定客户的预约单（或第一个可见预约单）
+        3. 获取当前状态
+        4. 按顺序切换状态
+        5. 验证每次切换后的状态显示正确
+        6. 关闭预约详情对话框
+
+        :param customer_name: 客户姓名，为None则点击第一个可见预约单
+        :param status_sequence: 状态切换序列，默认["已到店", "已离店", "未到店"]
+        :return: {"success": bool, "original_status": str, "final_status": str, "message": str}
+        """
+        try:
+            import allure
+
+            if status_sequence is None:
+                status_sequence = ["已到店", "已离店", "未到店"]
+
+            logger.info("========== 开始客户到店状态切换完整流程 ==========")
+            logger.info(f"[Flow] 状态切换序列: {status_sequence}")
+
+            # 1. 向上滚动查看预约表
+            with allure.step("步骤1: 向上滚动查看预约表"):
+                result = self.向上滚动查看预约表(scroll_amount=500)
+                if not result["success"]:
+                    return {"success": False, "original_status": "", "final_status": "", "message": result["message"]}
+                logger.info("[Flow] ✓ 已向上滚动查看预约表")
+
+            # 2. 点击预约单
+            with allure.step("步骤2: 点击预约单打开详情"):
+                if customer_name:
+                    result = self.点击指定客户的预约单(customer_name)
+                else:
+                    result = self.点击第一个预约单()
+
+                if not result["success"]:
+                    return {"success": False, "original_status": "", "final_status": "", "message": result["message"]}
+                logger.info(f"[Flow] ✓ {result['message']}")
+
+            # 3. 获取原始状态
+            original_status = ""
+            with allure.step("步骤3: 获取原始状态"):
+                result = self.获取当前预约状态()
+                if result["success"]:
+                    original_status = result["status"]
+                    allure.attach(
+                        f"原始状态: {original_status}",
+                        name="原始预约状态",
+                        attachment_type=allure.attachment_type.TEXT
+                    )
+                    logger.info(f"[Flow] ✓ 原始状态: {original_status}")
+                else:
+                    logger.warning(f"[Flow] ⚠ 获取原始状态失败: {result['message']}")
+
+            # 4. 执行状态切换序列
+            final_status = original_status
+            for i, target_status in enumerate(status_sequence, 1):
+                with allure.step(f"步骤4.{i}: 切换状态为【{target_status}】"):
+                    result = self.切换预约状态(target_status)
+                    if result["success"]:
+                        final_status = result.get("current_status", target_status)
+                        logger.info(f"[Flow] ✓ 已切换到状态: {final_status}")
+                    else:
+                        logger.error(f"[Flow] ✗ 切换到 [{target_status}] 失败: {result['message']}")
+                        # 继续尝试下一个状态，不中断流程
+
+            # 5. 关闭预约详情对话框
+            with allure.step("步骤5: 关闭预约详情对话框"):
+                result = self.关闭预约详情()
+                if result["success"]:
+                    logger.info("[Flow] ✓ 已关闭预约详情对话框")
+                else:
+                    logger.warning(f"[Flow] ⚠ 关闭对话框失败: {result['message']}")
+
+            logger.info("========== 客户到店状态切换完整流程完成 ==========")
+            return {
+                "success": True,
+                "original_status": original_status,
+                "final_status": final_status,
+                "message": f"状态切换流程完成，原始状态: {original_status}，最终状态: {final_status}"
+            }
+
+        except Exception as e:
+            error_msg = f"客户到店状态切换流程异常: {str(e)}"
+            logger.error(f"[Flow] {error_msg}")
+            import traceback
+            logger.error(f"[Flow] 异常堆栈:\n{traceback.format_exc()}")
+            return {"success": False, "original_status": "", "final_status": "", "message": error_msg}

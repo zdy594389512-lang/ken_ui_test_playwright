@@ -30,6 +30,37 @@ class ShopOpenOrderFlow:
         """搜索开卡商品，添加后进入开卡结算页。"""
         self.open_order_main_page.search_product_add_and_settle(product_name)
 
+    def search_product_and_add_to_order(self, product_name: str):
+        """消耗页搜索开单商品并添加到订单，不进入结算页。"""
+        self.open_order_main_page.search_product_and_add_to_order(product_name)
+
+    def add_product_ingredient(self, ingredient_name: str, dosage: str = "1"):
+        """消耗页添加商品配料。"""
+        self.open_order_main_page.add_product_ingredient(ingredient_name, dosage)
+
+    def add_consume_employee_performance(self, sales_employee: str = None, service_employee: str = None):
+        """消耗页添加员工业绩。"""
+        self.open_order_main_page.add_consume_employee_performance(sales_employee, service_employee)
+
+    def fill_consume_order_remark(self, order_remark: str):
+        """消耗页填写单据备注。"""
+        self.open_order_main_page.fill_consume_order_remark(order_remark)
+
+    def consume_settle_and_wait_order_detail(self):
+        """消耗页点击结算并等待订单明细页。"""
+        self.open_order_main_page.consume_settle_and_wait_order_detail()
+
+    def assert_consume_order_detail(
+            self,
+            customer_name: str,
+            product_name: str,
+            order_remark: str,
+    ):
+        """消耗订单明细页核心数据断言。"""
+        self.open_order_main_page.assert_consume_order_detail(
+            customer_name, product_name, order_remark
+        )
+
     def whole_order_pay_by_wechat(self):
         """开卡结算页整单微信支付。"""
         self.open_order_main_page.whole_order_pay_by_wechat()
@@ -54,3 +85,7 @@ class ShopOpenOrderFlow:
     def revoke_open_card_order(self):
         """订单明细页撤销开卡单。"""
         self.open_order_main_page.revoke_open_card_order()
+
+    def revoke_consume_order(self):
+        """订单明细页撤销消耗单。"""
+        self.open_order_main_page.revoke_consume_order()

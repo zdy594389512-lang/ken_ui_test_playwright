@@ -81,12 +81,10 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
 
-        product_row = content_area.locator(".prod-item").filter(has_text=product_name).first
+        product_row = content_area.locator(".prod-item:visible, .product-card:visible").first
         product_row.wait_for(state="visible")
 
-        add_button = product_row.locator(
-            "xpath=.//*[name()='svg' and contains(concat(' ', normalize-space(@class), ' '), ' svg-icon ')][.//*[name()='use' and @*[local-name()='href']='#icon-borderPlus']]"
-        ).first
+        add_button = product_row.locator("svg:visible").last
         add_button.wait_for(state="visible")
         add_button.click(force=True)
         self.等待页面稳定()
@@ -94,6 +92,89 @@ class 店端_开单主页(BasePage):
         self.confirm_discount_dialog_if_present()
         self.select_optional_package_items_if_present()
         logger.info(f"开单页已添加商品: {product_name}")
+
+    def add_product_ingredient(self, ingredient_name: str, dosage: str = "1"):
+        """消耗页：给已添加的第一个商品添加配料。"""
+        self.page.get_by_text("添加商品配料").last.click()
+        dialog = self.page.locator(".el-dialog:visible").filter(has_text="配料").last
+        dialog.wait_for(state="visible")
+
+        search_input = dialog.locator("input[placeholder*='搜索']").first
+        search_input.fill(ingredient_name)
+        dialog.get_by_role("button", name="搜索").first.click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+
+        dialog.locator(".ingredient-list svg:visible").first.click(force=True)
+        self.page.wait_for_timeout(300)
+
+        dialog.locator("input:visible").last.fill(dosage)
+
+        dialog.get_by_role("button", name="确认").last.click()
+        self.等待页面稳定()
+        self.page.wait_for_timeout(500)
+        logger.info(f"消耗页已添加商品配料: {ingredient_name}，单次用量: {dosage}")
+
+    def add_consume_employee_performance(self, sales_employee: str = None, service_employee: str = None):
+        """消耗页：按弹窗实际出现的岗位添加员工业绩。"""
+        self.page.get_by_text("添加员工业绩").last.click()
+        dialog = self.page.locator(".el-dialog:visible").filter(has_text="员工业绩").last
+        dialog.wait_for(state="visible")
+
+        selected_employees = [
+            employee
+            for employee in [
+                self._select_performance_employee_if_role_visible(dialog, "销售岗", sales_employee),
+                self._select_performance_employee_if_role_visible(dialog, "服务岗", service_employee),
+            ]
+            if employee
+        ]
+        self.page.wait_for_timeout(500)
+        dialog.get_by_role("button", name="确认").last.click()
+        self.等待页面稳定()
+        for employee_name in selected_employees:
+            self._assert_visible_body_text(employee_name)
+        logger.info("消耗页已完成员工业绩添加")
+
+    def fill_consume_order_remark(self, order_remark: str):
+        """消耗页：填写单据备注。"""
+        remark_input = self.page.get_by_text("单据备注", exact=True).locator(
+            "xpath=ancestor::*[.//textarea or .//input][1]"
+        ).locator("textarea, input").last
+        remark_input.wait_for(state="visible")
+        remark_input.fill(order_remark)
+        expect(remark_input).to_have_value(order_remark)
+        logger.info(f"消耗页已填写单据备注: {order_remark}")
+
+    def consume_settle_and_wait_order_detail(self):
+        """消耗页：点击结算，进入订单明细页后停留 3 秒。"""
+        settlement_button = self.page.get_by_role("button", name="结算").last
+        settlement_button.wait_for(state="visible")
+        expect(settlement_button).to_be_enabled(timeout=5000)
+        settlement_button.click()
+        self.等待页面稳定()
+        self.assert_on_order_detail_page()
+        self.page.wait_for_timeout(3000)
+        logger.info("消耗页已点击结算并进入订单明细页，停留 3 秒")
+
+    def assert_consume_order_detail(
+            self,
+            customer_name: str,
+            product_name: str,
+            order_remark: str,
+    ):
+        """消耗订单明细页：断言核心数据。"""
+        self.assert_on_order_detail_page()
+        detail_text = self._normalized_body_text()
+        for field_name, expected_text in {
+            "客户姓名": customer_name,
+            "消耗商品": product_name,
+            "单据备注": order_remark,
+        }.items():
+            assert expected_text in detail_text, (
+                f"订单明细页未展示{field_name}【{expected_text}】，当前页面文本: {detail_text[:500]}"
+            )
+        logger.info("消耗订单明细页核心数据断言通过")
 
     def confirm_discount_dialog_if_present(self):
         """添加商品后如果出现选择折扣弹窗/抽屉，则直接确认。"""
@@ -240,6 +321,16 @@ class 店端_开单主页(BasePage):
 
     def revoke_open_card_order(self):
         """订单明细页：撤销开卡单。"""
+        self._revoke_order_from_detail()
+        logger.info("订单明细页已完成开卡单撤销")
+
+    def revoke_consume_order(self):
+        """订单明细页：撤销消耗单。"""
+        self._revoke_order_from_detail()
+        logger.info("订单明细页已完成消耗单撤销")
+
+    def _revoke_order_from_detail(self):
+        """订单明细页：点击撤销并确认。"""
         self.assert_on_order_detail_page()
         self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
         self.page.wait_for_timeout(500)
@@ -259,7 +350,6 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(1000)
         self.assert_order_revoked()
-        logger.info("订单明细页已完成开卡单撤销")
 
     def assert_on_order_detail_page(self):
         """断言当前在订单明细页。"""

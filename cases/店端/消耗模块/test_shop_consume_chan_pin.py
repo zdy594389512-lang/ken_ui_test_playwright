@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+"""
+@author: Ken
+@software: PyCharm
+@file: test_shop_consume_chan_pin.py
+@time: 2026-05-19
+"""
+import allure
+import pytest
+
+from config import config, logger
+
+
+@allure.feature("店端 - 消耗模块")
+@allure.story("消耗 - 产品")
+class TestShopConsumeChanPin:
+
+    @pytest.fixture(autouse=True)
+    def setup_flow(self, module_flow_factory_fixture):
+        logger.info("初始化消耗模块...")
+        self.flow = module_flow_factory_fixture("开单")
+
+    @allure.title("测试消耗 - 产品")
+    def test_consume_product(self):
+        customer_name, product_name, order_remark = self._create_product_consume_order()
+
+        with allure.step("断言消耗订单明细页核心数据"):
+            self.flow.assert_consume_order_detail(customer_name, product_name, order_remark)
+
+    @allure.title("撤销消耗单 - 产品")
+    def test_revoke_consume_product_order(self):
+        self._create_product_consume_order()
+
+        with allure.step("撤销消耗单并确认"):
+            self.flow.revoke_consume_order()
+
+    def _create_product_consume_order(self):
+        open_order_data = config.test_data_shop.开单测试数据
+        product_data = open_order_data.开卡.产品
+        customer_name = product_data["客户姓名"]
+        product_name = product_data["开卡商品"]
+        sales_employee = open_order_data["销售岗员工"]
+        service_employee = open_order_data["服务岗员工"]
+        order_remark = open_order_data["单据备注"]
+
+        with allure.step("切换到消耗类型"):
+            self.flow.switch_open_order_type("消耗")
+
+        with allure.step(f"搜索并选择客户【{customer_name}】"):
+            self.flow.select_customer_for_open_order(customer_name)
+
+        with allure.step(f"搜索并添加消耗商品【{product_name}】"):
+            self.flow.search_product_and_add_to_order(product_name)
+
+        with allure.step("添加员工业绩"):
+            self.flow.add_consume_employee_performance(sales_employee, service_employee)
+
+        with allure.step(f"填写单据备注【{order_remark}】"):
+            self.flow.fill_consume_order_remark(order_remark)
+
+        with allure.step("点击结算并进入订单明细页"):
+            self.flow.consume_settle_and_wait_order_detail()
+
+        return customer_name, product_name, order_remark

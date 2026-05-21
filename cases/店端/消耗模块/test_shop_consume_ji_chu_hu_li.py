@@ -22,8 +22,8 @@ class TestShopConsumeJiChuHuLi:
 
     @allure.title("消耗页选择基础护理客户")
     def test_select_basic_care_customer_for_consume(self):
-        consume_data = config.test_data_shop.开单测试数据.消耗.基础护理
-        customer_name = consume_data["客户姓名"]
+        basic_care_data = config.test_data_shop.开单测试数据.开卡.基础护理
+        customer_name = basic_care_data["客户姓名"]
 
         with allure.step("切换到消耗类型"):
             self.flow.switch_open_order_type("消耗")
@@ -47,11 +47,11 @@ class TestShopConsumeJiChuHuLi:
 
     def _create_basic_care_consume_order(self):
         open_order_data = config.test_data_shop.开单测试数据
-        consume_data = open_order_data.消耗.基础护理
-        customer_name = consume_data["客户姓名"]
-        product_name = consume_data["消耗商品"]
-        ingredient_name = consume_data["配料名称"]
-        dosage = consume_data["单次用量"]
+        basic_care_data = open_order_data.开卡.基础护理
+        customer_name = basic_care_data["客户姓名"]
+        product_name = basic_care_data["开卡商品"]
+        ingredient_name = open_order_data["配料名称"]
+        dosage = open_order_data["单次用量"]
         sales_employee = open_order_data["销售岗员工"]
         service_employee = open_order_data["服务岗员工"]
         order_remark = open_order_data["单据备注"]

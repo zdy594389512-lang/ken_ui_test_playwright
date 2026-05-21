@@ -16,6 +16,7 @@ class 店端_开单主页(BasePage):
     """店端开单主页"""
 
     def __init__(self, page):
+        """初始化开单主页常用定位器。"""
         super().__init__(page)
         self.page = page
         self.客户选择输入框 = self.page.locator("div.customer-select")
@@ -81,23 +82,25 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
 
-        product_row = content_area.locator(".prod-item:visible, .product-card:visible").first
-        product_row.wait_for(state="visible")
-
-        add_button = product_row.locator("svg:visible").last
-        add_button.wait_for(state="visible")
-        add_button.click(force=True)
+        if self._select_first_search_card_items(content_area, product_name) == 0:
+            self._add_first_search_product(content_area, product_name)
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
         self.confirm_discount_dialog_if_present()
         self.select_optional_package_items_if_present()
         logger.info(f"开单页已添加商品: {product_name}")
 
-    def add_product_ingredient(self, ingredient_name: str, dosage: str = "1"):
+    def add_product_ingredient(self, ingredient_name: str, dosage: str = "1") -> bool:
         """消耗页：给已添加的第一个商品添加配料。"""
         self.page.get_by_text("添加商品配料").last.click()
         dialog = self.page.locator(".el-dialog:visible").filter(has_text="配料").last
         dialog.wait_for(state="visible")
+        if self._has_selected_ingredients(dialog):
+            dialog.get_by_role("button", name="取消").last.click()
+            self.等待页面稳定()
+            dialog.wait_for(state="hidden", timeout=3000)
+            logger.info("消耗页配料弹窗已有默认配料，跳过配料添加")
+            return False
 
         search_input = dialog.locator("input[placeholder*='搜索']").first
         search_input.fill(ingredient_name)
@@ -112,12 +115,40 @@ class 店端_开单主页(BasePage):
 
         dialog.get_by_role("button", name="确认").last.click()
         self.等待页面稳定()
-        self.page.wait_for_timeout(500)
+        dialog.wait_for(state="hidden", timeout=3000)
         logger.info(f"消耗页已添加商品配料: {ingredient_name}，单次用量: {dosage}")
+        return True
+
+    def add_product_ingredient_if_present(self, ingredient_name: str, dosage: str = "1") -> bool:
+        """消耗页：如果商品展示配料入口，则添加配料；否则跳过。"""
+        ingredient_button = self.page.get_by_text("添加商品配料").last
+        try:
+            ingredient_button.wait_for(state="visible", timeout=1500)
+        except PlaywrightTimeoutError:
+            logger.info("消耗页未展示添加商品配料入口，跳过配料添加")
+            return False
+
+        return self.add_product_ingredient(ingredient_name, dosage)
+
+    def _has_selected_ingredients(self, dialog) -> bool:
+        """判断配料弹窗右侧是否已有默认选中的配料。"""
+        selected_text = dialog.inner_text(timeout=1000).split("已选配料", 1)[-1].split("取消", 1)[0]
+        return bool(re.search(r"单次用量\s+\S+", selected_text))
 
     def add_consume_employee_performance(self, sales_employee: str = None, service_employee: str = None):
-        """消耗页：按弹窗实际出现的岗位添加员工业绩。"""
-        self.page.get_by_text("添加员工业绩").last.click()
+        """消耗页：为当前所有可见的卡项按弹窗实际岗位添加员工业绩。"""
+        performance_buttons = self.page.get_by_text("添加员工业绩")
+        performance_buttons.first.wait_for(state="visible")
+        button_count = performance_buttons.count()
+
+        for index in range(button_count - 1, -1, -1):
+            performance_buttons.nth(index).click()
+            self._confirm_consume_employee_performance_dialog(sales_employee, service_employee)
+
+        logger.info(f"消耗页已为 {button_count} 个卡项完成员工业绩添加")
+
+    def _confirm_consume_employee_performance_dialog(self, sales_employee: str = None, service_employee: str = None):
+        """消耗页：确认当前员工业绩弹窗。"""
         dialog = self.page.locator(".el-dialog:visible").filter(has_text="员工业绩").last
         dialog.wait_for(state="visible")
 
@@ -134,7 +165,6 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         for employee_name in selected_employees:
             self._assert_visible_body_text(employee_name)
-        logger.info("消耗页已完成员工业绩添加")
 
     def fill_consume_order_remark(self, order_remark: str):
         """消耗页：填写单据备注。"""
@@ -225,6 +255,74 @@ class 店端_开单主页(BasePage):
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
         logger.info(f"任选套卡选择项目抽屉已选择 {need_select_count} 个项目并确认")
+
+    def _add_first_search_product(self, content_area, product_name: str):
+        """搜索结果不是子项目卡片时，按原逻辑点击第一个商品的 +。"""
+        product_row = content_area.locator(".prod-item:visible, .product-card:visible").filter(
+            has_text=product_name
+        ).first
+        product_row.wait_for(state="visible")
+        add_button = product_row.locator("svg:visible").last
+        add_button.wait_for(state="visible")
+        add_button.click(force=True)
+
+    def _select_first_search_card_items(self, content_area, product_name: str) -> int:
+        """搜索结果首个卡片有可选子项目时，选择一个或前两个，返回选择数量。"""
+        try:
+            first_card = self._first_search_result_card(content_area, product_name)
+        except PlaywrightTimeoutError:
+            return 0
+
+        item_rows = []
+        remaining_texts = first_card.get_by_text(re.compile(r"剩余\s*:\s*\d+"))
+        for index in range(remaining_texts.count()):
+            item_row = self._card_item_row_from_remaining_text(remaining_texts.nth(index))
+            if item_row:
+                item_rows.append(item_row)
+
+        for item_row in item_rows[:2]:
+            add_button = item_row.locator("svg:visible").last
+            add_button.wait_for(state="visible", timeout=3000)
+            add_button.click(force=True)
+            self.等待页面稳定()
+            self.page.wait_for_timeout(300)
+
+        selected_count = min(2, len(item_rows))
+        if selected_count:
+            logger.info(f"搜索结果首个卡片可选子项目数量为 {len(item_rows)}，已选择前 {selected_count} 个子项目")
+        return selected_count
+
+    def _first_search_result_card(self, content_area, product_name: str):
+        """获取搜索结果中的首个商品卡片。"""
+        try:
+            product_title = content_area.get_by_text(product_name, exact=True).first
+            product_title.wait_for(state="visible", timeout=1000)
+            first_card = product_title.locator(
+                "xpath=ancestor::*[contains(normalize-space(.), '开卡日期') "
+                "or contains(normalize-space(.), '剩余金额')][1]"
+            )
+        except PlaywrightTimeoutError:
+            first_card = content_area.locator(
+                ".product-card:visible, .prod-item:visible"
+            ).filter(has_text=product_name).first
+
+        first_card.wait_for(state="visible", timeout=1000)
+        return first_card
+
+    def _card_item_row_from_remaining_text(self, remaining_text):
+        """根据“剩余”文本定位可点击的卡项行。"""
+        try:
+            item_row = remaining_text.locator(
+                "xpath=ancestor::*[.//*[name()='svg'] and "
+                "(contains(normalize-space(.), '¥') or contains(normalize-space(.), '￥'))][1]"
+            )
+            item_row_text = item_row.inner_text(timeout=500)
+        except PlaywrightTimeoutError:
+            return None
+
+        if item_row_text.count("剩余") == 1 and ("¥" in item_row_text or "￥" in item_row_text):
+            return item_row
+        return None
 
     def click_settlement_button(self):
         """点击结算按钮并等待进入开卡结算页。"""

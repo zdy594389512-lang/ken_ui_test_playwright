@@ -38,6 +38,10 @@ class ShopOpenOrderFlow:
         """消耗页添加商品配料。"""
         self.open_order_main_page.add_product_ingredient(ingredient_name, dosage)
 
+    def add_product_ingredient_if_present(self, ingredient_name: str, dosage: str = "1") -> bool:
+        """消耗页有配料入口时添加商品配料，否则跳过。"""
+        return self.open_order_main_page.add_product_ingredient_if_present(ingredient_name, dosage)
+
     def add_consume_employee_performance(self, sales_employee: str = None, service_employee: str = None):
         """消耗页添加员工业绩。"""
         self.open_order_main_page.add_consume_employee_performance(sales_employee, service_employee)

@@ -280,17 +280,27 @@ class 店端_开单主页(BasePage):
             if item_row:
                 item_rows.append(item_row)
 
-        for item_row in item_rows[:2]:
-            add_button = item_row.locator("svg:visible").last
-            add_button.wait_for(state="visible", timeout=3000)
-            add_button.click(force=True)
-            self.等待页面稳定()
-            self.page.wait_for_timeout(300)
+        if item_rows:
+            item_count = len(item_rows)
+            for item_row in item_rows[:2]:
+                self._click_card_item_add_button(item_row.locator("svg:visible").last)
+        else:
+            add_buttons = first_card.locator("svg:visible")
+            item_count = add_buttons.count()
+            for index in range(min(2, item_count)):
+                self._click_card_item_add_button(add_buttons.nth(index))
 
-        selected_count = min(2, len(item_rows))
+        selected_count = min(2, item_count)
         if selected_count:
-            logger.info(f"搜索结果首个卡片可选子项目数量为 {len(item_rows)}，已选择前 {selected_count} 个子项目")
+            logger.info(f"搜索结果首个卡片可选子项目数量为 {item_count}，已选择前 {selected_count} 个子项目")
         return selected_count
+
+    def _click_card_item_add_button(self, add_button):
+        """点击卡项的添加按钮并等待页面稳定。"""
+        add_button.wait_for(state="visible", timeout=3000)
+        add_button.click(force=True)
+        self.等待页面稳定()
+        self.page.wait_for_timeout(300)
 
     def _first_search_result_card(self, content_area, product_name: str):
         """获取搜索结果中的首个商品卡片。"""

@@ -90,14 +90,21 @@ class EmpConsumeFlow:
                 pass
         raise AssertionError("提交成功提示出现后，未找到关闭入口")
 
-    def verify_order_detail(self, card_name: str):
+    def verify_order_detail(self, card_name: str, detail_keywords=None):
         try:
             detail_content = self.consume_order_detail_page.获取订单详情内容()
             action_result = self.consume_order_detail_page.验证订单已完成且可撤销()
             if not action_result["success"]:
                 raise AssertionError("订单详情页未同时包含已完成、撤销、撤销重录")
-            if card_name not in detail_content:
-                raise AssertionError(f"订单详情页未包含卡项[{card_name}]")
+
+            if detail_keywords is None:
+                detail_keywords = [card_name]
+            elif isinstance(detail_keywords, str):
+                detail_keywords = [detail_keywords]
+
+            missing_keywords = [keyword for keyword in detail_keywords if keyword not in detail_content]
+            if missing_keywords:
+                raise AssertionError(f"订单详情页未包含关键内容：{missing_keywords}")
             return {"success": True, "content": detail_content}
         except Exception as e:
             return {"success": False, "message": f"订单详情校验失败：{str(e)}"}

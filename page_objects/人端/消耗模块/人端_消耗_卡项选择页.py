@@ -53,6 +53,7 @@ class 人端_消耗_卡项选择页(BasePage):
         目标卡项.wait_for(state="visible", timeout=10000)
         目标卡项.locator("ons-col[ng-click*='selectOrderAsset']").first.click()
         self.等待页面稳定()
+        self._等待已选卡项数目大于0()
         self.page.wait_for_timeout(300)
 
     def _目标卡项(self, 卡项名称: str):
@@ -62,6 +63,17 @@ class 人端_消耗_卡项选择页(BasePage):
 
     def 获取已选卡项数目(self) -> str:
         return self.已选卡项数目.inner_text()
+
+    def _等待已选卡项数目大于0(self, timeout_ms: int = 3000):
+        retry_count = max(1, timeout_ms // 100)
+        for _ in range(retry_count):
+            try:
+                selected_num = int((self.已选卡项数目.inner_text() or "0").strip())
+                if selected_num > 0:
+                    return
+            except Exception:
+                pass
+            self.page.wait_for_timeout(100)
 
     def 点击确定按钮(self):
         self.确定按钮.click()

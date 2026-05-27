@@ -65,8 +65,7 @@ class EmpConsumeFlow:
     def settle_order(self):
         try:
             self.consume_init_page.点击结算()
-            self.page.get_by_text("提交成功", exact=True).wait_for(state="visible", timeout=10000)
-            self._关闭提交成功提示()
+            self._等待结算完成()
             res_detail_page = self.consume_order_detail_page.验证在人端_消耗_订单详情页()
             if not res_detail_page["success"]:
                 raise AssertionError(f"结算后未进入消耗订单详情页：{res_detail_page['message']}")
@@ -74,8 +73,38 @@ class EmpConsumeFlow:
         except Exception as e:
             return {"success": False, "message": f"消耗结算失败：{str(e)}"}
 
+    def _等待结算完成(self, timeout_ms: int = 30000):
+        for _ in range(max(1, timeout_ms // 200)):
+            if self._提交成功提示已可见():
+                self._关闭提交成功提示()
+            if self._订单详情页已可见():
+                self._等待结算弹窗消失()
+                return
+            self.page.wait_for_timeout(200)
+        raise AssertionError("结算后未进入订单详情页，也未稳定捕获提交成功提示")
+
+    def _订单详情页已可见(self) -> bool:
+        try:
+            return (
+                self.page.get_by_text("订单详情", exact=True).first.is_visible()
+                and self.page.get_by_text("消耗单", exact=True).first.is_visible()
+            )
+        except Exception:
+            return False
+
+    def _提交成功提示已可见(self) -> bool:
+        for 提示 in self.page.get_by_text("提交成功", exact=True).all():
+            try:
+                if 提示.is_visible():
+                    return True
+            except Exception:
+                pass
+        return False
+
     def _关闭提交成功提示(self):
         close_candidates = [
+            self.page.locator("ons-alert-dialog:visible").filter(has_text="提交成功").first.get_by_text("关闭", exact=True),
+            self.page.locator("ons-dialog:visible").filter(has_text="提交成功").first.get_by_text("关闭", exact=True),
             self.page.get_by_text("关闭", exact=True),
             self.page.locator("ons-dialog i").first,
             self.page.locator(".alert-dialog-container i").first,
@@ -84,11 +113,22 @@ class EmpConsumeFlow:
             try:
                 if candidate.count() > 0 and candidate.first.is_visible():
                     candidate.first.click()
-                    self.page.wait_for_timeout(500)
+                    self._等待结算弹窗消失()
                     return
             except Exception:
                 pass
         raise AssertionError("提交成功提示出现后，未找到关闭入口")
+
+    def _等待结算弹窗消失(self, timeout_ms: int = 5000):
+        self.page.locator("ons-alert-dialog:visible").filter(
+            has_text="提交成功"
+        ).first.wait_for(state="hidden", timeout=timeout_ms)
+        self.page.locator("ons-dialog:visible").filter(
+            has_text="提交成功"
+        ).first.wait_for(state="hidden", timeout=timeout_ms)
+        self.page.locator(".alert-dialog-mask:visible").first.wait_for(
+            state="hidden", timeout=timeout_ms
+        )
 
     def verify_order_detail(self, card_name: str, detail_keywords=None, detail_any_keywords=None):
         try:
@@ -126,6 +166,11 @@ class EmpConsumeFlow:
 
     def _等待关键字可见(self, keyword: str, timeout_ms: int = 5000):
         for _ in range(max(1, timeout_ms // 100)):
+            try:
+                if keyword in self.consume_order_detail_page.获取订单详情内容():
+                    return keyword
+            except Exception:
+                pass
             文本元素 = self.page.get_by_text(keyword, exact=True)
             for 元素 in 文本元素.all():
                 try:
@@ -138,6 +183,13 @@ class EmpConsumeFlow:
 
     def _等待任一关键字可见(self, keywords, timeout_ms: int = 5000):
         for _ in range(max(1, timeout_ms // 100)):
+            try:
+                内容 = self.consume_order_detail_page.获取订单详情内容()
+                for keyword in keywords:
+                    if keyword in 内容:
+                        return keyword
+            except Exception:
+                pass
             for keyword in keywords:
                 文本元素 = self.page.get_by_text(keyword)
                 for 元素 in 文本元素.all():

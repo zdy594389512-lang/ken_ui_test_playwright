@@ -38,18 +38,51 @@ class 人端_消耗_订单详情页(BasePage):
         }
 
     def 点击撤销并确认(self):
-        self.订单状态行.get_by_text("撤销", exact=True).click()
-        撤销确认弹窗 = self.page.locator("ons-alert-dialog:visible").filter(
-            has_text="确定要撤销该订单吗？"
-        ).first
-        撤销确认弹窗.wait_for(state="visible")
-        撤销确认弹窗.get_by_text("确定", exact=True).click()
-        self.page.get_by_text("撤销成功", exact=True).wait_for(state="visible", timeout=10000)
+        for 第几次 in range(2):
+            self.等待弹窗遮罩消失()
+            self.订单状态行.get_by_text("撤销", exact=True).click()
+            撤销确认弹窗 = self.page.locator("ons-alert-dialog:visible").filter(
+                has_text="确定要撤销该订单吗？"
+            ).first
+            撤销确认弹窗.wait_for(state="visible")
+            撤销确认弹窗.get_by_text("确定", exact=True).click()
+
+            撤销结果 = self.等待撤销结果()
+            if 撤销结果 == "撤销成功":
+                self.关闭撤销成功提示()
+                self.等待页面稳定()
+                self.page.wait_for_timeout(500)
+                return
+
+            if 撤销结果 == "提交数据过期" and 第几次 == 0:
+                self.关闭当前提示()
+                self.page.reload(wait_until="domcontentloaded")
+                self.验证在人端_消耗_订单详情页()
+                continue
+
+            raise AssertionError(f"撤销失败，撤销结果：{撤销结果}")
+
+    def 等待撤销结果(self, timeout_ms: int = 15000) -> str:
+        for _ in range(max(1, timeout_ms // 200)):
+            内容 = self.获取订单详情内容()
+            if "撤销成功" in 内容:
+                return "撤销成功"
+            if "ERROR_SUBMIT_DATA_OVERDUE" in 内容:
+                return "提交数据过期"
+            if "Error while extracting response" in 内容:
+                return "接口响应解析异常"
+            self.page.wait_for_timeout(200)
+        return "等待撤销结果超时"
+
+    def 关闭撤销成功提示(self):
         self.page.locator("ons-alert-dialog:visible").filter(
             has_text="撤销成功"
         ).first.get_by_text("关闭", exact=True).click()
-        self.等待页面稳定()
-        self.page.wait_for_timeout(500)
+        self.等待弹窗遮罩消失()
+
+    def 关闭当前提示(self):
+        self.page.locator("ons-alert-dialog:visible").first.get_by_text("关闭", exact=True).click()
+        self.等待弹窗遮罩消失()
 
     def 验证订单已撤销(self) -> Dict:
         内容 = self.获取订单详情内容()
@@ -84,6 +117,15 @@ class 人端_消耗_订单详情页(BasePage):
         return False
 
     def 点击消耗确认(self):
+        self.等待弹窗遮罩消失()
         self.消耗确认按钮.click()
         self.等待页面稳定()
         self.page.wait_for_timeout(500)
+
+    def 等待弹窗遮罩消失(self, timeout_ms: int = 5000):
+        self.page.locator("ons-alert-dialog:visible").first.wait_for(
+            state="hidden", timeout=timeout_ms
+        )
+        self.page.locator(".alert-dialog-mask:visible").first.wait_for(
+            state="hidden", timeout=timeout_ms
+        )

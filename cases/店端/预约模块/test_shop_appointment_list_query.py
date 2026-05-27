@@ -14,7 +14,7 @@ from loguru import logger
 from flows.店端.shop_appointment_flow import ShopAppointmentFlow
 
 
-@allure.feature("店端 -预约模块")
+@allure.feature("店端 - 预约模块")
 @allure.story("预约列表查询")
 class TestShopAppointmentListQuery:
     """店端预约列表查询测试类"""

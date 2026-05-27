@@ -44,3 +44,8 @@ share/python-wheels/
 
 # playwright debug results
 test-results/
+
+# tmp seek
+业务探索记录/
+
+AGENTS.md

@@ -90,24 +90,64 @@ class EmpConsumeFlow:
                 pass
         raise AssertionError("提交成功提示出现后，未找到关闭入口")
 
-    def verify_order_detail(self, card_name: str, detail_keywords=None):
+    def verify_order_detail(self, card_name: str, detail_keywords=None, detail_any_keywords=None):
         try:
-            detail_content = self.consume_order_detail_page.获取订单详情内容()
             action_result = self.consume_order_detail_page.验证订单已完成且可撤销()
             if not action_result["success"]:
                 raise AssertionError("订单详情页未同时包含已完成、撤销、撤销重录")
 
-            if detail_keywords is None:
+            if detail_keywords is None and detail_any_keywords is None:
                 detail_keywords = [card_name]
+            elif detail_keywords is None:
+                detail_keywords = []
             elif isinstance(detail_keywords, str):
                 detail_keywords = [detail_keywords]
 
+            for keyword in detail_keywords:
+                self._等待关键字可见(keyword)
+
+            if detail_any_keywords:
+                self._等待任一关键字可见(detail_any_keywords)
+
+            detail_content = self.consume_order_detail_page.获取订单详情内容()
             missing_keywords = [keyword for keyword in detail_keywords if keyword not in detail_content]
             if missing_keywords:
                 raise AssertionError(f"订单详情页未包含关键内容：{missing_keywords}")
-            return {"success": True, "content": detail_content}
+
+            matched_keywords = []
+            if detail_any_keywords:
+                matched_keywords = [keyword for keyword in detail_any_keywords if keyword in detail_content]
+                if not matched_keywords:
+                    raise AssertionError(f"订单详情页未包含任一候选关键内容：{detail_any_keywords}")
+
+            return {"success": True, "content": detail_content, "matched_keywords": matched_keywords}
         except Exception as e:
             return {"success": False, "message": f"订单详情校验失败：{str(e)}"}
+
+    def _等待关键字可见(self, keyword: str, timeout_ms: int = 5000):
+        for _ in range(max(1, timeout_ms // 100)):
+            文本元素 = self.page.get_by_text(keyword, exact=True)
+            for 元素 in 文本元素.all():
+                try:
+                    if 元素.is_visible():
+                        return keyword
+                except Exception:
+                    pass
+            self.page.wait_for_timeout(100)
+        raise AssertionError(f"页面未出现可见关键内容：{keyword}")
+
+    def _等待任一关键字可见(self, keywords, timeout_ms: int = 5000):
+        for _ in range(max(1, timeout_ms // 100)):
+            for keyword in keywords:
+                文本元素 = self.page.get_by_text(keyword)
+                for 元素 in 文本元素.all():
+                    try:
+                        if 元素.is_visible():
+                            return keyword
+                    except Exception:
+                        pass
+            self.page.wait_for_timeout(100)
+        raise AssertionError(f"页面未出现任一可见关键内容：{keywords}")
 
     def revoke_order(self):
         try:

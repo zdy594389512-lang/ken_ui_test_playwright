@@ -135,7 +135,7 @@ def run():
         begin_time=begin_time,
         runtime=test_results.get('TEST_DURATION', 0),
         test_result_dict=test_results,
-        report_link="http://192.168.2.203:8080/jenkins/job/ui_test_uat_playwright/allure/#behaviors"
+        report_link="http://192.168.2.203:8080/jenkins/job/fnb_playwright_test/allure/#behaviors"
     )
     robot.send()
 

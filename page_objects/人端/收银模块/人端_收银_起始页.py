@@ -38,6 +38,15 @@ class 人端_收银_起始页(BasePage):
         except Exception as e:
             return {"success": False, "message": str(e)}
 
+    def 验证已添加卡项(self, 卡项名称: str) -> Dict:
+        try:
+            self.验证在人端_收银_起始页()
+            self._等待正文包含(卡项名称)
+            self._等待正文包含("耗")
+            return {"success": True, "content": self.获取页面正文()}
+        except Exception as e:
+            return {"success": False, "message": str(e)}
+
     def 获取已加入订单的商品总金额(self) -> str:
         try:
             return self.总计金额.last.inner_text().replace("￥", "").strip()

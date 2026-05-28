@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-人端-收银-商品开单-基础护理
+人端-收银-卡项开单-基础护理
 """
 import allure
 import pytest
 
-from config import config
+from config import base_dir, config
 from flows.人端.emp_cashier_flow import EmpCashierFlow
 
 
 cashier_data = config.test_data_emp.开单测试数据.开卡.基础护理
+signature_image_path = base_dir / "datas" / "test_data" / "bzh_hm.jpg"
 
 
 @allure.feature("人端 - 收银模块")
-@allure.story("收银 - 商品开单 - 基础护理")
-class TestEmpCashierJiChuHuLi:
+@allure.story("收银 - 卡项开单 - 基础护理")
+class TestEmpCashierKaXiangJiChuHuLi:
 
     @pytest.fixture(autouse=True)
     def setup_flow(self, module_flow_factory_fixture):
@@ -33,28 +34,27 @@ class TestEmpCashierJiChuHuLi:
         if not result_cashier_init_page["success"]:
             pytest.skip(f"未进入收银起始页：{result_cashier_init_page['message']}")
 
-    @allure.title("测试人端-收银订单（商品开单-基础护理）")
-    def test_cashier_ji_chu_hu_li(self):
-        product_name = cashier_data["开卡商品"]
+    @allure.title("测试人端-收银订单（卡项开单-基础护理）")
+    def test_cashier_ka_xiang_ji_chu_hu_li(self):
+        card_name = cashier_data["开卡商品"]
         customer_name = cashier_data["客户姓名"]
 
-        with allure.step("添加待收银商品"):
-            res_add_product = self.flow_emp_cashier.select_product_to_cashier(product_name)
-            assert res_add_product["success"], f"添加商品[{product_name}]失败：{res_add_product['message']}"
-            assert int(res_add_product["selected_product_num"]) >= 1, (
-                f"待收银商品[{product_name}]添加失败：已选数量为{res_add_product['selected_product_num']}"
+        with allure.step("添加待收银卡项"):
+            res_add_card = self.flow_emp_cashier.select_card_to_cashier(card_name)
+            assert res_add_card["success"], f"添加卡项[{card_name}]失败：{res_add_card['message']}"
+            assert int(res_add_card["selected_card_num"]) >= 1, (
+                f"待收银卡项[{card_name}]添加失败：已选数量为{res_add_card['selected_card_num']}"
             )
             allure.attach(
-                f"商品名称：{product_name}\n"
-                f"商品类型：{res_add_product['product_type']}\n"
-                f"商品价格：{res_add_product['price']}\n"
-                f"已选数量：{res_add_product['selected_product_num']}",
-                name="已添加收银商品信息",
+                f"卡项名称：{card_name}\n"
+                f"搜索命中数量：{res_add_card['card_count']}\n"
+                f"已选数量：{res_add_card['selected_card_num']}",
+                name="已添加收银卡项信息",
                 attachment_type=allure.attachment_type.TEXT,
             )
             allure.attach(
-                res_add_product["content"],
-                name="收银起始页已添加商品内容",
+                res_add_card["content"],
+                name="收银起始页已添加卡项内容",
                 attachment_type=allure.attachment_type.TEXT,
             )
 
@@ -63,17 +63,17 @@ class TestEmpCashierJiChuHuLi:
             assert res_submit_order["success"], f"提交收银订单失败：{res_submit_order['message']}"
             total_price = res_submit_order["total_price"]
             allure.attach(
-                f"收银订单总金额：{total_price}",
-                name="收银订单提交结果",
+                f"收银订单应付金额：{total_price}\n支付方式：疗程卡支付",
+                name="收银卡项提交结果",
                 attachment_type=allure.attachment_type.TEXT,
             )
 
-        with allure.step("整单支付"):
-            res_pay_order = self.flow_emp_cashier.pay_order("微信")
-            assert res_pay_order["success"], f"整单支付失败：{res_pay_order['message']}"
+        with allure.step("确认疗程卡支付已生效"):
+            res_card_payment = self.flow_emp_cashier.verify_therapy_card_payment()
+            assert res_card_payment["success"], f"疗程卡支付校验失败：{res_card_payment['message']}"
             allure.attach(
-                res_pay_order["content"],
-                name="整单支付后收银结算页内容",
+                res_card_payment["content"],
+                name="疗程卡支付后收银结算页内容",
                 attachment_type=allure.attachment_type.TEXT,
             )
 
@@ -91,15 +91,37 @@ class TestEmpCashierJiChuHuLi:
             assert res_confirm_cashier["success"], f"确认收银失败：{res_confirm_cashier['message']}"
 
         with allure.step("验证收银订单详情"):
-            res_verify_order = self.flow_emp_cashier.verify_order_detail(customer_name, product_name, total_price)
+            res_verify_order = self.flow_emp_cashier.verify_order_detail(
+                customer_name,
+                card_name,
+                total_price,
+                payment_keyword="疗程卡支付",
+            )
             assert res_verify_order["success"], f"收银订单详情校验失败：{res_verify_order['message']}"
             allure.attach(
                 res_verify_order["content"],
-                name="收银订单详情页内容",
+                name="收银卡项订单详情页内容",
                 attachment_type=allure.attachment_type.TEXT,
             )
             allure.attach(
                 self.flow_emp_cashier.page.screenshot(full_page=True),
-                name="收银订单详情页截图",
+                name="收银卡项订单详情页截图",
+                attachment_type=allure.attachment_type.PNG,
+            )
+
+        with allure.step("密码确认并上传签名完成消耗确认"):
+            res_confirm_consume = self.flow_emp_cashier.confirm_consume_by_password_and_signature(
+                config.env_data.base.base_pwd,
+                str(signature_image_path),
+            )
+            assert res_confirm_consume["success"], f"收银单消耗确认失败：{res_confirm_consume['message']}"
+            allure.attach(
+                res_confirm_consume["content"],
+                name="消耗确认后收银卡项订单详情页内容",
+                attachment_type=allure.attachment_type.TEXT,
+            )
+            allure.attach(
+                self.flow_emp_cashier.page.screenshot(full_page=True),
+                name="消耗确认后收银卡项订单详情页截图",
                 attachment_type=allure.attachment_type.PNG,
             )

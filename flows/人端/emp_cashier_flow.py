@@ -7,6 +7,7 @@ from page_objects.人端.收银模块.人端_收银_员工业绩分配页 import
 from page_objects.人端.收银模块.人端_收银_结算页 import 人端_收银_结算页
 from page_objects.人端.收银模块.人端_收银_订单详情页 import 人端_收银_订单详情页
 from page_objects.人端.收银模块.人端_收银_起始页 import 人端_收银_起始页
+from page_objects.人端.消耗模块.人端_消耗_消耗确认页 import 人端_消耗_消耗确认页
 
 
 class EmpCashierFlow:
@@ -19,6 +20,7 @@ class EmpCashierFlow:
         self.cashier_settlement_page = 人端_收银_结算页(page)
         self.cashier_achievement_assign_page = 人端_收银_员工业绩分配页(page)
         self.cashier_order_detail_page = 人端_收银_订单详情页(page)
+        self.consume_confirm_page = 人端_消耗_消耗确认页(page)
 
     def select_product_to_cashier(self, product_name: str):
         try:
@@ -28,7 +30,7 @@ class EmpCashierFlow:
                 raise AssertionError(f"未进入收银商品选择页：{result_select_page['message']}")
 
             self.cashier_product_select_page.搜索商品(product_name)
-            product_count = self.cashier_product_select_page.在搜索结果中_获取待选商品的条数()
+            product_count = self.cashier_product_select_page.在待选商品列表中_获取目标商品条数(product_name)
             if product_count < 1:
                 raise AssertionError(f"未搜索到待收银商品[{product_name}]")
 
@@ -51,6 +53,36 @@ class EmpCashierFlow:
             }
         except Exception as e:
             return {"success": False, "message": f"添加待收银商品失败：{str(e)}"}
+
+    def select_card_to_cashier(self, card_name: str):
+        try:
+            self.cashier_init_page.点击进入_添加商品页()
+            result_select_page = self.cashier_product_select_page.验证在人端_收银_商品选择页()
+            if not result_select_page["success"]:
+                raise AssertionError(f"未进入收银内容选择页：{result_select_page['message']}")
+
+            self.cashier_product_select_page.切换到卡项页签()
+            self.cashier_product_select_page.搜索卡项(card_name)
+            card_count = self.cashier_product_select_page.在待选卡项列表中_获取目标卡项条数(card_name)
+            if card_count < 1:
+                raise AssertionError(f"未搜索到待收银卡项[{card_name}]")
+
+            self.cashier_product_select_page.在待选卡项列表中_添加目标卡项(card_name)
+            selected_card_num = self.cashier_product_select_page.获取已选数量()
+            self.cashier_product_select_page.点击确定按钮()
+
+            result_added = self.cashier_init_page.验证已添加卡项(card_name)
+            if not result_added["success"]:
+                raise AssertionError(f"卡项添加后未回到收银起始页：{result_added['message']}")
+
+            return {
+                "success": True,
+                "selected_card_num": selected_card_num,
+                "card_count": card_count,
+                "content": result_added["content"],
+            }
+        except Exception as e:
+            return {"success": False, "message": f"添加待收银卡项失败：{str(e)}"}
 
     def submit_from_cashier_init_page(self):
         try:
@@ -82,6 +114,24 @@ class EmpCashierFlow:
             return {"success": True, "message": "收银整单支付成功", "content": content}
         except Exception as e:
             return {"success": False, "message": f"收银整单支付失败：{str(e)}"}
+
+    def verify_therapy_card_payment(self):
+        try:
+            result_settlement_page = self.cashier_settlement_page.验证在人端_收银_结算页()
+            if not result_settlement_page["success"]:
+                raise AssertionError(f"未进入收银结算页：{result_settlement_page['message']}")
+
+            result_payment = self.cashier_settlement_page.验证疗程卡支付已生效()
+            if not result_payment["success"]:
+                raise AssertionError(result_payment["message"])
+
+            return {
+                "success": True,
+                "message": "疗程卡支付已生效",
+                "content": result_payment["content"],
+            }
+        except Exception as e:
+            return {"success": False, "message": f"疗程卡支付校验失败：{str(e)}"}
 
     def assign_achievement(self):
         try:
@@ -124,7 +174,14 @@ class EmpCashierFlow:
         except Exception as e:
             return {"success": False, "message": f"确认收银失败：{str(e)}"}
 
-    def verify_order_detail(self, customer_name: str, product_name: str, total_price: str):
+    def verify_order_detail(
+        self,
+        customer_name: str,
+        product_name: str,
+        total_price: str = "",
+        payment_keyword: str = "微信支付",
+        item_type_keyword: str = "基础护理",
+    ):
         try:
             action_result = self.cashier_order_detail_page.验证订单已完成且可撤销()
             if not action_result["success"]:
@@ -134,11 +191,11 @@ class EmpCashierFlow:
             expected_keywords = [
                 customer_name,
                 product_name,
-                "基础护理",
+                item_type_keyword,
                 "收银",
-                "微信支付",
+                payment_keyword,
             ]
-            if total_price:
+            if total_price and total_price not in ["0", "0.00", "￥0.00", "¥0"]:
                 expected_keywords.append(total_price)
 
             missing_keywords = [keyword for keyword in expected_keywords if keyword not in detail_content]
@@ -148,3 +205,35 @@ class EmpCashierFlow:
             return {"success": True, "content": detail_content}
         except Exception as e:
             return {"success": False, "message": f"收银订单详情校验失败：{str(e)}"}
+
+    def confirm_consume_by_password_and_signature(self, password: str, signature_image_path: str):
+        try:
+            self.cashier_order_detail_page.点击消耗确认()
+            res_confirm_page = self.consume_confirm_page.验证在人端_消耗_消耗确认页()
+            if not res_confirm_page["success"]:
+                raise AssertionError(f"未进入消耗确认页：{res_confirm_page['message']}")
+
+            self.consume_confirm_page.选择密码确认()
+            self.consume_confirm_page.输入交易密码(password)
+            self.consume_confirm_page.点击确认()
+
+            res_signature_page = self.consume_confirm_page.验证进入签名确认页()
+            if not res_signature_page["success"]:
+                raise AssertionError(f"密码确认后未进入签名确认页：{res_signature_page['message']}")
+
+            self.consume_confirm_page.上传签名图片(signature_image_path)
+            self.consume_confirm_page.点击签名确认()
+
+            res_detail_page = self.cashier_order_detail_page.验证在人端_收银_订单详情页()
+            if not res_detail_page["success"]:
+                raise AssertionError(f"签名确认后未返回收银订单详情页：{res_detail_page['message']}")
+
+            res_signature = self.cashier_order_detail_page.验证消耗已签名确认()
+            if not res_signature["success"]:
+                raise AssertionError(
+                    f"签名确认后收银订单详情校验失败，当前状态行：{res_signature.get('status_text', '')}"
+                )
+
+            return {"success": True, "content": res_signature["content"]}
+        except Exception as e:
+            return {"success": False, "message": f"收银单消耗确认失败：{str(e)}"}

@@ -32,6 +32,16 @@ class 人端_收银_结算页(BasePage):
         self.等待页面稳定()
         self.选择支付方式并点击确认(支付方式)
 
+    def 验证疗程卡支付已生效(self) -> Dict:
+        try:
+            内容 = self.获取页面正文()
+            for 关键字 in ["疗程卡支付", "应付总额", "￥0.00"]:
+                if 关键字 not in 内容:
+                    raise AssertionError(f"收银结算页未包含：{关键字}")
+            return {"success": True, "content": 内容}
+        except Exception as e:
+            return {"success": False, "message": str(e)}
+
     def 选择支付方式并点击确认(self, 支付方式: str):
         支付区域 = self.page.get_by_text("添加支付", exact=True).locator("../../..")
         支付方式_map = {

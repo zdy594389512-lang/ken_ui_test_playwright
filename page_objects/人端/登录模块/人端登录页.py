@@ -48,8 +48,16 @@ class 人端登录页(BasePage):
 
     def 选择同意隐私协议(self):
         """勾选同意隐私协议"""
-        if 'icon-checkboxchecked' not in self.同意隐私协议.get_attribute('class'):
-            self.同意隐私协议.click()
+        for 第几次 in range(2):
+            try:
+                if 'icon-checkboxchecked' not in self.同意隐私协议.get_attribute('class'):
+                    self.同意隐私协议.click()
+                return
+            except Exception:
+                if 第几次 == 0:
+                    self.处理伊美众用户弹窗()
+                    continue
+                raise
 
 
     def 点击登录按钮(self):
@@ -67,10 +75,15 @@ class 人端登录页(BasePage):
     def 处理伊美众用户弹窗(self):
         """处理伊美众用户弹窗"""
         try:
-            iframe = self.page.wait_for_selector("iframe[src*='private.html']", timeout=5000)
+            iframe = self.page.locator("iframe[src*='private.html']").first
+            iframe.wait_for(state="attached", timeout=5000)
             # x 调弹窗
-            if iframe:
-                self.page.locator("ons-dialog i").click()
+            关闭按钮 = self.page.locator("ons-dialog:visible i").first
+            if 关闭按钮.count() > 0 and 关闭按钮.is_visible():
+                关闭按钮.click()
+                self.page.locator(".dialog-mask:visible").first.wait_for(
+                    state="hidden", timeout=5000
+                )
         except Exception as e:
             logger.error(f"伊美众用户弹窗 iframe 处理失败: {e}")
 
@@ -80,7 +93,8 @@ class 人端登录页(BasePage):
         :param username: 用户名
         :param password: 密码
         """
-        self.goto(self.page_url)
+        self.page.goto(self.page_url, wait_until="domcontentloaded")
+        self.用户名.wait_for(state="visible")
         self.等待页面稳定()
 
 

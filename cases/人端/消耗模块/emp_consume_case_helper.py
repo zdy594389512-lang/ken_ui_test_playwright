@@ -54,7 +54,19 @@ def 创建促销卡消耗订单并校验详情(
 
     with allure.step("结算消耗订单"):
         res_settle_order = test_instance.flow_emp_consume.settle_order()
+        if not res_settle_order["success"]:
+            allure.attach(
+                test_instance.flow_emp_consume.consume_init_page.获取消耗起始页内容(),
+                name=f"{card_label}消耗结算失败时页面内容",
+                attachment_type=allure.attachment_type.TEXT,
+            )
+            附加当前页面截图(test_instance, f"{card_label}消耗结算失败时截图")
         assert res_settle_order["success"], f"结算消耗订单失败：{res_settle_order['message']}"
+        allure.attach(
+            f"结算重试次数：{res_settle_order.get('retry_count', 0)}",
+            name=f"{card_label}消耗结算结果",
+            attachment_type=allure.attachment_type.TEXT,
+        )
 
     with allure.step(f"验证{card_label}消耗订单详情"):
         res_verify_order = test_instance.flow_emp_consume.verify_order_detail(

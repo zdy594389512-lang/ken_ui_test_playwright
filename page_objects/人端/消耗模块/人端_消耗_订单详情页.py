@@ -40,7 +40,7 @@ class 人端_消耗_订单详情页(BasePage):
     def 点击撤销并确认(self):
         for 第几次 in range(2):
             self.等待弹窗遮罩消失()
-            self.订单状态行.get_by_text("撤销", exact=True).click()
+            self._点击可见撤销按钮()
             撤销确认弹窗 = self.page.locator("ons-alert-dialog:visible").filter(
                 has_text="确定要撤销该订单吗？"
             ).first
@@ -56,11 +56,27 @@ class 人端_消耗_订单详情页(BasePage):
 
             if 撤销结果 == "提交数据过期" and 第几次 == 0:
                 self.关闭当前提示()
-                self.page.reload(wait_until="domcontentloaded")
                 self.验证在人端_消耗_订单详情页()
+                self.page.wait_for_timeout(500)
                 continue
 
             raise AssertionError(f"撤销失败，撤销结果：{撤销结果}")
+
+    def _点击可见撤销按钮(self):
+        for _ in range(50):
+            for candidate in [
+                self.订单状态行.get_by_text("撤销", exact=True),
+                self.page.get_by_text("撤销", exact=True),
+            ]:
+                for 撤销按钮 in candidate.all():
+                    try:
+                        if 撤销按钮.is_visible():
+                            撤销按钮.click()
+                            return
+                    except Exception:
+                        pass
+            self.page.wait_for_timeout(100)
+        raise AssertionError("未找到可见的独立撤销按钮")
 
     def 等待撤销结果(self, timeout_ms: int = 15000) -> str:
         for _ in range(max(1, timeout_ms // 200)):

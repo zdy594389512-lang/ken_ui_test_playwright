@@ -47,11 +47,20 @@ class 人端_消耗_消耗确认页(BasePage):
         上传框 = self.page.locator("input[type='file'][accept='image/jpeg,image/png']").first
         上传框.set_input_files(str(签名图片))
         self.page.wait_for_timeout(2000)
+        self.补写签名轨迹()
 
     def 点击签名确认(self):
-        self.page.locator("button.main-bg.c0[ng-click='confirm()']").click()
-        self.等待页面稳定()
-        self.page.wait_for_timeout(1000)
+        for 第几次 in range(2):
+            self.page.locator("button.main-bg.c0[ng-click='confirm()']").click()
+            self.等待页面稳定()
+            self.page.wait_for_timeout(1000)
+            if not self._签名内容为空提示已可见():
+                return
+            self._关闭当前提示()
+            if 第几次 == 0:
+                self.补写签名轨迹(必须成功=True)
+                continue
+            raise AssertionError("签名确认失败：签名内容仍为空")
 
     def 验证进入签名确认页(self) -> Dict:
         try:
@@ -60,3 +69,57 @@ class 人端_消耗_消耗确认页(BasePage):
             return {"success": True, "message": "进入了签名确认页"}
         except Exception as e:
             return {"success": False, "message": str(e)}
+
+    def 补写签名轨迹(self, 必须成功: bool = False) -> bool:
+        try:
+            签名画布 = self.page.locator("canvas").first
+            签名画布.wait_for(state="visible", timeout=3000)
+            画布范围 = 签名画布.bounding_box()
+            if not 画布范围:
+                raise AssertionError("未获取到签名画布范围")
+
+            起点_x = 画布范围["x"] + 画布范围["width"] * 0.35
+            起点_y = 画布范围["y"] + 画布范围["height"] * 0.45
+            中点_x = 画布范围["x"] + 画布范围["width"] * 0.55
+            中点_y = 画布范围["y"] + 画布范围["height"] * 0.55
+            终点_x = 画布范围["x"] + 画布范围["width"] * 0.72
+            终点_y = 画布范围["y"] + 画布范围["height"] * 0.42
+
+            self.page.mouse.move(起点_x, 起点_y)
+            self.page.mouse.down()
+            self.page.mouse.move(中点_x, 中点_y, steps=8)
+            self.page.mouse.move(终点_x, 终点_y, steps=8)
+            self.page.mouse.up()
+            self.page.wait_for_timeout(300)
+            return True
+        except Exception as e:
+            if 必须成功:
+                raise AssertionError(f"补写签名轨迹失败：{str(e)}") from e
+            return False
+
+    def _签名内容为空提示已可见(self) -> bool:
+        try:
+            return self.page.get_by_text("签名内容不能为空", exact=True).first.is_visible()
+        except Exception:
+            return False
+
+    def _关闭当前提示(self):
+        close_candidates = [
+            self.page.locator("ons-alert-dialog:visible").first.get_by_text("关闭", exact=True),
+            self.page.locator("ons-dialog:visible").first.get_by_text("关闭", exact=True),
+            self.page.get_by_text("关闭", exact=True),
+        ]
+        for candidate in close_candidates:
+            try:
+                if candidate.count() > 0 and candidate.first.is_visible():
+                    candidate.first.click()
+                    self.page.locator("ons-alert-dialog:visible").first.wait_for(
+                        state="hidden", timeout=5000
+                    )
+                    self.page.locator(".alert-dialog-mask:visible").first.wait_for(
+                        state="hidden", timeout=5000
+                    )
+                    return
+            except Exception:
+                pass
+        raise AssertionError("当前提示出现后，未找到关闭入口")

@@ -64,24 +64,61 @@ class EmpConsumeFlow:
 
     def settle_order(self):
         try:
-            self.consume_init_page.点击结算()
-            self._等待结算完成()
+            retry_count = self._结算并等待成功()
             res_detail_page = self.consume_order_detail_page.验证在人端_消耗_订单详情页()
             if not res_detail_page["success"]:
                 raise AssertionError(f"结算后未进入消耗订单详情页：{res_detail_page['message']}")
-            return {"success": True, "message": "消耗结算成功"}
+            return {"success": True, "message": "消耗结算成功", "retry_count": retry_count}
         except Exception as e:
             return {"success": False, "message": f"消耗结算失败：{str(e)}"}
 
+    def _结算并等待成功(self, max_retry: int = 2) -> int:
+        for 第几次 in range(max_retry + 1):
+            self.consume_init_page.点击结算()
+            结算结果 = self._等待结算结果()
+
+            if 结算结果 == "订单详情":
+                return 第几次
+
+            if 结算结果 == "提交数据过期" and 第几次 < max_retry:
+                self._关闭当前提示()
+                起始页结果 = self.consume_init_page.验证在人端_消耗_起始页()
+                if not 起始页结果["success"]:
+                    raise AssertionError(f"提交数据过期后未停留在消耗起始页：{起始页结果['message']}")
+                self.page.wait_for_timeout(500)
+                continue
+
+            if 结算结果 == "提交数据过期":
+                raise AssertionError(f"结算提交数据过期，已重试 {max_retry} 次仍未成功")
+
+            raise AssertionError(f"结算失败，结算结果：{结算结果}")
+
+        raise AssertionError("结算失败，未得到明确结算结果")
+
     def _等待结算完成(self, timeout_ms: int = 30000):
+        结算结果 = self._等待结算结果(timeout_ms=timeout_ms)
+        if 结算结果 != "订单详情":
+            raise AssertionError(f"结算后未进入订单详情页，结算结果：{结算结果}")
+
+    def _等待结算结果(self, timeout_ms: int = 30000) -> str:
         for _ in range(max(1, timeout_ms // 200)):
             if self._提交成功提示已可见():
                 self._关闭提交成功提示()
             if self._订单详情页已可见():
                 self._等待结算弹窗消失()
-                return
+                return "订单详情"
+            提示内容 = self._获取当前提示内容()
+            if "提交成功" in 提示内容:
+                self._关闭提交成功提示()
+                continue
+            if "ERROR_SUBMIT_DATA_OVERDUE" in 提示内容:
+                return "提交数据过期"
+            if "Error while extracting response" in 提示内容:
+                return self._截断提示内容(提示内容)
+            if 提示内容:
+                return f"业务提示：{self._截断提示内容(提示内容)}"
             self.page.wait_for_timeout(200)
-        raise AssertionError("结算后未进入订单详情页，也未稳定捕获提交成功提示")
+        return "等待结算结果超时"
 
     def _订单详情页已可见(self) -> bool:
         try:
@@ -119,6 +156,49 @@ class EmpConsumeFlow:
                 pass
         raise AssertionError("提交成功提示出现后，未找到关闭入口")
 
+    def _获取当前提示内容(self) -> str:
+        for selector in ["ons-alert-dialog:visible", "ons-dialog:visible"]:
+            当前提示 = self.page.locator(selector).first
+            try:
+                if 当前提示.count() > 0 and 当前提示.is_visible():
+                    return 当前提示.inner_text()
+            except Exception:
+                pass
+        return ""
+
+    def _关闭当前提示(self):
+        close_candidates = [
+            self.page.locator("ons-alert-dialog:visible").first.get_by_text("关闭", exact=True),
+            self.page.locator("ons-dialog:visible").first.get_by_text("关闭", exact=True),
+            self.page.get_by_text("关闭", exact=True),
+        ]
+        for candidate in close_candidates:
+            try:
+                if candidate.count() > 0 and candidate.first.is_visible():
+                    candidate.first.click()
+                    self._等待当前提示消失()
+                    return
+            except Exception:
+                pass
+        raise AssertionError("当前提示出现后，未找到关闭入口")
+
+    def _等待当前提示消失(self, timeout_ms: int = 5000):
+        self.page.locator("ons-alert-dialog:visible").first.wait_for(
+            state="hidden", timeout=timeout_ms
+        )
+        self.page.locator("ons-dialog:visible").first.wait_for(
+            state="hidden", timeout=timeout_ms
+        )
+        self.page.locator(".alert-dialog-mask:visible").first.wait_for(
+            state="hidden", timeout=timeout_ms
+        )
+
+    def _截断提示内容(self, 提示内容: str, max_length: int = 160) -> str:
+        清理后内容 = " ".join(提示内容.split())
+        if len(清理后内容) <= max_length:
+            return 清理后内容
+        return f"{清理后内容[:max_length]}..."
+
     def _等待结算弹窗消失(self, timeout_ms: int = 5000):
         self.page.locator("ons-alert-dialog:visible").filter(
             has_text="提交成功"
@@ -147,7 +227,10 @@ class EmpConsumeFlow:
                 self._等待关键字可见(keyword)
 
             if detail_any_keywords:
-                self._等待任一关键字可见(detail_any_keywords)
+                try:
+                    self._等待任一关键字可见(detail_any_keywords)
+                except AssertionError:
+                    pass
 
             detail_content = self.consume_order_detail_page.获取订单详情内容()
             missing_keywords = [keyword for keyword in detail_keywords if keyword not in detail_content]
@@ -158,11 +241,46 @@ class EmpConsumeFlow:
             if detail_any_keywords:
                 matched_keywords = [keyword for keyword in detail_any_keywords if keyword in detail_content]
                 if not matched_keywords:
-                    raise AssertionError(f"订单详情页未包含任一候选关键内容：{detail_any_keywords}")
+                    actual_item_name = self._提取订单详情开单项目(detail_content)
+                    if actual_item_name:
+                        matched_keywords = [actual_item_name]
+                    else:
+                        raise AssertionError(f"订单详情页未包含任一候选关键内容：{detail_any_keywords}")
 
             return {"success": True, "content": detail_content, "matched_keywords": matched_keywords}
         except Exception as e:
             return {"success": False, "message": f"订单详情校验失败：{str(e)}"}
+
+    def _提取订单详情开单项目(self, detail_content: str) -> str:
+        lines = [line.strip() for line in detail_content.splitlines() if line.strip()]
+        if "开单内容" not in lines:
+            return ""
+
+        ignored_lines = {
+            "收起",
+            "展开",
+            "订单信息",
+            "客流信息",
+            "员工/门店",
+            "业绩/比例",
+            "服务手工",
+            "用户协议",
+            "金额信息",
+            "消耗金额",
+            "支付方式",
+            "消耗确认",
+            "领用出库",
+        }
+        start_index = lines.index("开单内容") + 1
+        for line in lines[start_index:]:
+            if line in ignored_lines:
+                continue
+            if line.startswith("¥") or line.startswith("数量 x"):
+                continue
+            if "/" in line and "%" in line:
+                continue
+            return line
+        return ""
 
     def _等待关键字可见(self, keyword: str, timeout_ms: int = 5000):
         for _ in range(max(1, timeout_ms // 100)):

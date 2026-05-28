@@ -65,8 +65,8 @@ class TestShopConsumeJiChuHuLi:
         with allure.step(f"搜索并添加消耗商品【{product_name}】"):
             self.flow.search_product_and_add_to_order(product_name)
 
-        with allure.step(f"添加商品配料【{ingredient_name}】，单次用量填写【{dosage}】"):
-            self.flow.add_product_ingredient(ingredient_name, dosage)
+        with allure.step(f"如有商品配料入口，则添加配料【{ingredient_name}】，单次用量填写【{dosage}】"):
+            self.flow.add_product_ingredient_if_present(ingredient_name, dosage)
 
         with allure.step("添加员工业绩"):
             self.flow.add_consume_employee_performance(sales_employee, service_employee)

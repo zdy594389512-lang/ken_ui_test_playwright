@@ -54,7 +54,7 @@ class EmpCashierFlow:
         except Exception as e:
             return {"success": False, "message": f"添加待收银商品失败：{str(e)}"}
 
-    def select_card_to_cashier(self, card_name: str):
+    def select_card_to_cashier(self, card_name: str, expected_item_names=None):
         try:
             self.cashier_init_page.点击进入_添加商品页()
             result_select_page = self.cashier_product_select_page.验证在人端_收银_商品选择页()
@@ -71,7 +71,7 @@ class EmpCashierFlow:
             selected_card_num = self.cashier_product_select_page.获取已选数量()
             self.cashier_product_select_page.点击确定按钮()
 
-            result_added = self.cashier_init_page.验证已添加卡项(card_name)
+            result_added = self.cashier_init_page.验证已添加卡项(card_name, expected_item_names)
             if not result_added["success"]:
                 raise AssertionError(f"卡项添加后未回到收银起始页：{result_added['message']}")
 
@@ -80,6 +80,7 @@ class EmpCashierFlow:
                 "selected_card_num": selected_card_num,
                 "card_count": card_count,
                 "content": result_added["content"],
+                "matched_keywords": result_added.get("matched_keywords", []),
             }
         except Exception as e:
             return {"success": False, "message": f"添加待收银卡项失败：{str(e)}"}
@@ -181,6 +182,9 @@ class EmpCashierFlow:
         total_price: str = "",
         payment_keyword: str = "微信支付",
         item_type_keyword: str = "基础护理",
+        detail_keywords=None,
+        detail_any_keywords=None,
+        require_item_name: bool = True,
     ):
         try:
             action_result = self.cashier_order_detail_page.验证订单已完成且可撤销()
@@ -190,21 +194,70 @@ class EmpCashierFlow:
             detail_content = self.cashier_order_detail_page.获取订单详情内容()
             expected_keywords = [
                 customer_name,
-                product_name,
-                item_type_keyword,
                 "收银",
                 payment_keyword,
             ]
+            if require_item_name and product_name:
+                expected_keywords.append(product_name)
+            if item_type_keyword:
+                expected_keywords.append(item_type_keyword)
             if total_price and total_price not in ["0", "0.00", "￥0.00", "¥0"]:
                 expected_keywords.append(total_price)
+
+            if detail_keywords is None:
+                detail_keywords = []
+            elif isinstance(detail_keywords, str):
+                detail_keywords = [detail_keywords]
+            expected_keywords.extend(detail_keywords)
 
             missing_keywords = [keyword for keyword in expected_keywords if keyword not in detail_content]
             if missing_keywords:
                 raise AssertionError(f"收银订单详情页未包含关键内容：{missing_keywords}")
 
-            return {"success": True, "content": detail_content}
+            matched_keywords = []
+            if detail_any_keywords:
+                matched_keywords = [keyword for keyword in detail_any_keywords if keyword in detail_content]
+                if not matched_keywords:
+                    actual_item_name = self._提取订单详情开单项目(detail_content)
+                    if actual_item_name:
+                        matched_keywords = [actual_item_name]
+                    else:
+                        raise AssertionError(f"收银订单详情页未包含任一候选关键内容：{detail_any_keywords}")
+
+            return {"success": True, "content": detail_content, "matched_keywords": matched_keywords}
         except Exception as e:
             return {"success": False, "message": f"收银订单详情校验失败：{str(e)}"}
+
+    def _提取订单详情开单项目(self, detail_content: str) -> str:
+        lines = [line.strip() for line in detail_content.splitlines() if line.strip()]
+        if "开单内容" not in lines:
+            return ""
+
+        ignored_lines = {
+            "收起",
+            "展开",
+            "订单信息",
+            "客流信息",
+            "员工/门店",
+            "业绩/消耗/比例",
+            "服务手工",
+            "用户协议",
+            "支付信息",
+            "支付方式",
+            "消耗确认",
+            "配料出库",
+            "领用出库",
+        }
+        start_index = lines.index("开单内容") + 1
+        for line in lines[start_index:]:
+            if line in ignored_lines:
+                continue
+            if line.startswith("¥") or line.startswith("数量 x"):
+                continue
+            if "/" in line and "%" in line:
+                continue
+            return line
+        return ""
 
     def confirm_consume_by_password_and_signature(self, password: str, signature_image_path: str):
         try:

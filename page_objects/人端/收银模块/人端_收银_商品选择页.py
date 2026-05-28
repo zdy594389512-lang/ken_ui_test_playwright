@@ -48,6 +48,7 @@ class 人端_收银_商品选择页(BasePage):
         self.商品搜索框.first.clear()
         self.商品搜索框.first.fill(卡项名称)
         self.等待页面稳定()
+        self._等待加载圆圈消失()
         self._目标卡项(卡项名称).wait_for(state="visible", timeout=10000)
 
     def 在搜索结果中_获取待选商品的条数(self) -> int:
@@ -74,21 +75,29 @@ class 人端_收银_商品选择页(BasePage):
         self.page.wait_for_timeout(500)
 
     def 在待选卡项列表中_获取目标卡项条数(self, 卡项名称: str) -> int:
-        self._目标卡项(卡项名称).wait_for(state="visible", timeout=10000)
-        return len(self._可见目标卡项列表(卡项名称))
+        return len(self._等待可见目标卡项列表(卡项名称))
 
     def 在待选卡项列表中_添加目标卡项(self, 卡项名称: str):
-        self._目标卡项(卡项名称).wait_for(state="visible", timeout=10000)
         最后错误 = ""
-        for 目标卡项 in self._可见目标卡项列表(卡项名称):
+        for _ in range(30):
             try:
-                目标卡项.locator("ons-col[ng-click*='selectOrderAsset']").first.click()
-                self.等待页面稳定()
-                self._等待已选数量大于0(timeout_ms=1500)
+                if self._获取已选数量值() > 0:
+                    return
+
+                self._等待加载圆圈消失(timeout_ms=2000)
+                目标卡项 = self._第一个可见目标卡项(卡项名称)
+                if 目标卡项 is None:
+                    self.page.wait_for_timeout(200)
+                    continue
+
+                目标卡项.locator("ons-col[ng-click*='selectOrderAsset']").first.click(timeout=3000)
+                self._等待加载圆圈消失(timeout_ms=5000)
+                self._等待已选数量大于0(timeout_ms=3000)
                 self.page.wait_for_timeout(300)
                 return
             except Exception as e:
                 最后错误 = str(e)
+                self.page.wait_for_timeout(200)
         raise AssertionError(f"选择卡项后，已选数量未大于 0，最后错误：{最后错误}")
 
     def 判断折扣选择弹窗是否出现(self) -> bool:
@@ -156,6 +165,25 @@ class 人端_收银_商品选择页(BasePage):
                 pass
         return 可见卡项
 
+    def _第一个可见目标卡项(self, 卡项名称: str):
+        for 标题 in self.page.get_by_text(卡项名称, exact=True).all():
+            try:
+                卡片 = 标题.locator("xpath=ancestor::*[contains(@class, 'jz-card')][1]")
+                if 卡片.is_visible():
+                    return 卡片
+            except Exception:
+                pass
+        return None
+
+    def _等待可见目标卡项列表(self, 卡项名称: str, timeout_ms: int = 10000):
+        for _ in range(max(1, timeout_ms // 100)):
+            可见卡项 = self._可见目标卡项列表(卡项名称)
+            if 可见卡项:
+                return 可见卡项
+            self._等待加载圆圈消失(timeout_ms=500)
+            self.page.wait_for_timeout(100)
+        raise AssertionError(f"未找到可见卡项：{卡项名称}")
+
     def _可见已选数量元素(self):
         for 元素 in self.已选产品数目.all():
             try:
@@ -165,13 +193,30 @@ class 人端_收银_商品选择页(BasePage):
                 pass
         return self.已选产品数目.last
 
+    def _获取已选数量值(self) -> int:
+        return int((self._可见已选数量元素().inner_text() or "0").strip())
+
     def _等待已选数量大于0(self, timeout_ms: int = 3000):
         for _ in range(max(1, timeout_ms // 100)):
             try:
-                selected_num = int((self._可见已选数量元素().inner_text() or "0").strip())
-                if selected_num > 0:
+                if self._获取已选数量值() > 0:
                     return
             except Exception:
                 pass
             self.page.wait_for_timeout(100)
         raise AssertionError("选择卡项后，已选数量未大于 0")
+
+    def _等待加载圆圈消失(self, timeout_ms: int = 10000):
+        for _ in range(max(1, timeout_ms // 100)):
+            有可见加载 = False
+            for 元素 in self.page.locator(".circular").all():
+                try:
+                    if 元素.is_visible():
+                        有可见加载 = True
+                        break
+                except Exception:
+                    pass
+            if not 有可见加载:
+                return
+            self.page.wait_for_timeout(100)
+        raise AssertionError("等待加载圆圈消失超时")

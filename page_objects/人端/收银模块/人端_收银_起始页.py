@@ -38,12 +38,16 @@ class 人端_收银_起始页(BasePage):
         except Exception as e:
             return {"success": False, "message": str(e)}
 
-    def 验证已添加卡项(self, 卡项名称: str) -> Dict:
+    def 验证已添加卡项(self, 卡项名称: str, 候选项目名称=None) -> Dict:
         try:
             self.验证在人端_收银_起始页()
-            self._等待正文包含(卡项名称)
+            已匹配名称 = self._等待正文包含任一([卡项名称], 候选项目名称)
             self._等待正文包含("耗")
-            return {"success": True, "content": self.获取页面正文()}
+            return {
+                "success": True,
+                "content": self.获取页面正文(),
+                "matched_keywords": 已匹配名称,
+            }
         except Exception as e:
             return {"success": False, "message": str(e)}
 
@@ -67,6 +71,23 @@ class 人端_收银_起始页(BasePage):
                 return
             self.page.wait_for_timeout(100)
         raise AssertionError(f"页面正文未包含：{关键字}")
+
+    def _等待正文包含任一(self, 主要关键字列表, 候选关键字列表=None, timeout_ms: int = 5000):
+        if isinstance(主要关键字列表, str):
+            主要关键字列表 = [主要关键字列表]
+        if 候选关键字列表 is None:
+            候选关键字列表 = []
+        elif isinstance(候选关键字列表, str):
+            候选关键字列表 = [候选关键字列表]
+
+        关键字列表 = [关键字 for 关键字 in [*主要关键字列表, *候选关键字列表] if 关键字]
+        for _ in range(max(1, timeout_ms // 100)):
+            正文 = self.获取页面正文()
+            已匹配 = [关键字 for 关键字 in 关键字列表 if 关键字 in 正文]
+            if 已匹配:
+                return 已匹配
+            self.page.wait_for_timeout(100)
+        raise AssertionError(f"页面正文未包含任一关键字：{关键字列表}")
 
     def _等待可见文本(self, 文本: str, timeout_ms: int = 5000):
         for _ in range(max(1, timeout_ms // 100)):

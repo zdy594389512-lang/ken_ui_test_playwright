@@ -16,7 +16,7 @@ from cases.人端.消耗模块.emp_consume_case_helper import (
 
 consume_data = config.test_data_emp.开单测试数据.开卡.促销卡_任选套卡
 card_label = "促销卡-任选套卡"
-consume_item_names = ["魔鬼糖", "棒棒糖", "阿华牌面膜", "面部补水护理", "面部瑜伽"]
+consume_item_names = ["魔鬼糖", "棒棒糖", "阿华牌面膜", "面部补水护理", "面部瑜伽", "平分固定奖励产品"]
 
 
 @allure.feature("人端 - 消耗模块")

@@ -131,7 +131,7 @@ def run():
     test_results = read_test_status_from_file(status_file_path)
 
     robot.set_test_report_data(
-        report_title="UI测试",
+        report_title="赋能版-UI自动化-测试报告",
         begin_time=begin_time,
         runtime=test_results.get('TEST_DURATION', 0),
         test_result_dict=test_results,

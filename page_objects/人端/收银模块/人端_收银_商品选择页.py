@@ -61,7 +61,7 @@ class 人端_收银_商品选择页(BasePage):
             return 0
 
     def 在待选商品列表中_获取目标商品的类型(self, 商品名称: str) -> str:
-        return self._目标商品(商品名称).locator("ons-col div span").nth(0).inner_text()
+        return self._目标商品(商品名称).locator("ons-col div span").nth(0).inner_text().strip()
 
     def 在待选商品列表中_获取目标商品的价格(self, 商品名称: str) -> str:
         商品价格 = self._目标商品(商品名称).locator("ons-col").filter(has_text="￥")

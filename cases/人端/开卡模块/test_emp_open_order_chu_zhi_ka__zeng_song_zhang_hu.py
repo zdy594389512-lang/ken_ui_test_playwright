@@ -18,7 +18,7 @@ open_order_data = config.test_data_emp.开单测试数据.开卡.储值卡_赠�
 
 
 @allure.feature("人端 - 开卡模块")
-@allure.story("开卡 - 促销卡-赠送项目")
+@allure.story("开卡 - 储值卡-赠送项目")
 class TestEmpOpenOrderCuXiaoZhengSongXiangMu:
 
     @pytest.fixture(autouse=True)

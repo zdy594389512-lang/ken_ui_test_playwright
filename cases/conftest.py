@@ -19,6 +19,7 @@ from config import base_dir, logger
 from config import config, playwright_videos_dir
 from driver.page_manager import PageManager
 from utils.allure_info_utils import monitor_page_object_methods
+from utils.manage_api_biz_utils import ManageAPIBizUtils
 from utils.playwright_utils import snapshot_when_failed, video_when_failed
 
 
@@ -173,6 +174,23 @@ def browser(playwright, browser_type, browser_type_launch_args):
     else:
         logger.info("ws_endpoint 无效或未设置，使用 launch 启动本地浏览器")
         return browser_type.launch(**browser_type_launch_args)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def before_all():
+    # 全部测试开始前执行
+    logger.info("所有测试开始前")
+    utils = ManageAPIBizUtils()
+    # 查询原始的
+    raw_agreements_resp = utils.query_consumption_agreements_in_manager()
+
+    if raw_agreements_resp['success']:
+        utils.set_agreements_to_disable_in_manager(raw_agreements_resp['raw_content'])
+    yield
+    # 全部测试结束后执行
+    logger.info("所有测试结束后")
+    if raw_agreements_resp['success']:
+        utils.restore_agreements_to_disable_in_manager(raw_agreements_resp['raw_content'])
 
 
 @pytest.fixture

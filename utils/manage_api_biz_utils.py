@@ -5,6 +5,9 @@
 @file: manage_api_biz_utils.py
 @time: 2026-03-12 11:08
 """
+from copy import deepcopy
+from pprint import pprint
+
 import requests
 
 from config import config
@@ -85,3 +88,63 @@ class ManageAPIBizUtils(object):
         res = self._find_custom_in_manager(phone)
         if res['success'] is True:
             self._delete_custom_in_manager_by_id(res['customer_id'])
+
+    def query_consumption_agreements_in_manager(self) -> dict:
+        # 查询原始的消费协议设定
+        url = config.env_data.base.base_url + "/v2/web/agreements/query"
+        data = {"typeCode":1,"page":1,"pageSize":10}
+
+        response = requests.post(url, headers={"token": self.token}, json=data)
+        response.raise_for_status()
+        resp = response.json()
+
+        if resp.get('success') is True and resp.get('errMsg') == '请求成功':
+            if resp.get('data').get('content'):
+                content = resp.get('data').get('content')
+                if len(content) > 0 :
+                    return {'success': True, 'raw_content': content}
+        else:
+            return {'success': False}
+
+    def _set_one_agreement_to_disable_in_manager(self,payload:dict) -> dict:
+        # 查询原始的消费协议设定
+        url = config.env_data.base.base_url + "/v2/web/agreements/update"
+        data = payload
+
+        response = requests.put(url, headers={"token": self.token}, json=data)
+        response.raise_for_status()
+        resp = response.json()
+
+        if resp.get('success') is True and resp.get('errMsg') == '请求成功':
+            if resp.get('data'):
+                data = resp.get('data')
+                msg = data.get('agreementName') + " set_to -> " + str(data.get('isEnabled')) + "      at " + data.get('updatedTime')
+                return {'success': True, 'msg': msg}
+        else:
+            return {'success': False}
+
+    def set_agreements_to_disable_in_manager(self, agreement_contents: list):
+        agreements = deepcopy(agreement_contents)
+        for i in agreements:
+            i.pop('createdTime')
+            i['isEnabled'] = 0
+            resp = self._set_one_agreement_to_disable_in_manager(i)
+            if resp.get('success'):
+                print(resp.get('msg'))
+
+    def restore_agreements_to_disable_in_manager(self, agreement_contents: list):
+        agreements = deepcopy(agreement_contents)
+        for i in agreements:
+            i.pop('createdTime')
+            resp = self._set_one_agreement_to_disable_in_manager(i)
+            if resp.get('success'):
+                print(resp.get('msg'))
+
+if __name__ == '__main__':
+    utils = ManageAPIBizUtils()
+    agreements_resp = utils.query_consumption_agreements_in_manager()
+
+    if agreements_resp['success'] :
+        utils.set_agreements_to_disable_in_manager(agreements_resp['raw_content'])
+        print('*'*68)
+        utils.restore_agreements_to_disable_in_manager(agreements_resp['raw_content'])

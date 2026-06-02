@@ -166,6 +166,10 @@ class 店端_开单主页(BasePage):
         for employee_name in selected_employees:
             self._assert_visible_body_text(employee_name)
 
+    def _confirm_cashier_employee_performance_dialog(self, sales_employee: str = None, service_employee: str = None):
+        """收银结算页：确认当前员工业绩弹窗。"""
+        self._confirm_consume_employee_performance_dialog(sales_employee, service_employee)
+
     def fill_consume_order_remark(self, order_remark: str):
         """消耗页：填写单据备注。"""
         remark_input = self.page.get_by_text("单据备注", exact=True).locator(
@@ -349,11 +353,11 @@ class 店端_开单主页(BasePage):
         self.verify_on_open_card_settlement_page()
 
     def verify_on_open_card_settlement_page(self):
-        """验证进入开卡结算页面。"""
-        settlement_title = self.page.get_by_text("开卡结算", exact=True).first
+        """验证进入开卡或收银结算页面。"""
+        settlement_title = self.page.get_by_text(re.compile(r"^(开卡|收银)结算$")).first
         settlement_title.wait_for(state="visible")
         expect(settlement_title).to_be_visible()
-        logger.info("已进入开卡结算页面")
+        logger.info(f"已进入{settlement_title.inner_text()}页面")
         return True
 
     def whole_order_pay_by_wechat(self):
@@ -398,6 +402,71 @@ class 店端_开单主页(BasePage):
         for employee_name in selected_employees:
             self._assert_visible_body_text(employee_name)
         logger.info("开卡结算页已完成员工业绩添加")
+
+    def add_cashier_employee_performance(self, sales_employee: str = None, service_employee: str = None):
+        """收银结算页：为当前所有可见卡项按弹窗实际岗位添加员工业绩。"""
+        self.verify_on_open_card_settlement_page()
+
+        performance_buttons = self.page.get_by_text("添加员工业绩")
+        performance_buttons.first.wait_for(state="visible")
+        button_count = performance_buttons.count()
+
+        for index in range(button_count - 1, -1, -1):
+            performance_buttons.nth(index).click()
+            self._confirm_cashier_employee_performance_dialog(sales_employee, service_employee)
+
+        logger.info(f"收银结算页已为 {button_count} 个卡项完成员工业绩添加")
+
+    def has_cashier_unpaid_amount(self) -> bool:
+        """收银结算页：判断当前单据是否仍有欠款。"""
+        page_text = self._normalized_body_text()
+        return "欠款：¥0" not in page_text
+
+    def confirm_cashier_and_assert_card_item_order_detail(
+            self,
+            customer_name: str,
+            card_item_name: str,
+            order_remark: str,
+    ):
+        """收银结算页：点击确认收银，并断言卡项订单明细页数据。"""
+        self.verify_on_open_card_settlement_page()
+        confirm_cashier_button = self.page.get_by_role("button", name="确认收银").last
+        confirm_cashier_button.wait_for(state="visible")
+        expect(confirm_cashier_button).to_be_enabled(timeout=5000)
+        confirm_cashier_button.click()
+        self.等待页面稳定()
+        try:
+            expect(confirm_cashier_button).to_be_hidden(timeout=20000)
+        except AssertionError as exc:
+            page_text = self.page.locator("body").inner_text(timeout=5000)
+            raise AssertionError(f"点击确认收银后仍停留在结算页，当前页面文本: {page_text[:500]}") from exc
+
+        detail_text = self._normalized_body_text()
+        assert "order/detail" in self.page.url or "订单" in detail_text, (
+            f"确认收银后未进入订单明细页，当前URL: {self.page.url}，页面文本: {detail_text[:500]}"
+        )
+
+        expected_texts = {
+            "客户姓名": customer_name,
+            "收银卡项": card_item_name,
+            "单据备注": order_remark,
+        }
+        body = self.page.locator("body")
+        expect(body).to_contain_text("订单明细", timeout=20000)
+        for field_name, expected_text in expected_texts.items():
+            try:
+                expect(body).to_contain_text(expected_text, timeout=20000)
+            except AssertionError as exc:
+                detail_text = self._normalized_body_text()
+                raise AssertionError(
+                    f"订单明细页未展示{field_name}【{expected_text}】，当前页面文本: {detail_text[:500]}"
+                ) from exc
+
+        detail_text = self._normalized_body_text()
+        for field_name, expected_text in expected_texts.items():
+            assert expected_text in detail_text, (
+                f"订单明细页未展示{field_name}【{expected_text}】，当前页面文本: {detail_text[:500]}"
+            )
 
     def fill_order_remark(self, order_remark: str):
         """开卡结算页：填写单据备注。"""

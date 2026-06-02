@@ -73,9 +73,28 @@ class ShopOpenOrderFlow:
         """开卡结算页添加员工业绩。"""
         self.open_order_main_page.add_employee_performance(sales_employee, service_employee)
 
+    def add_cashier_employee_performance(self, sales_employee: str = None, service_employee: str = None):
+        """收银结算页添加员工业绩。"""
+        self.open_order_main_page.add_cashier_employee_performance(sales_employee, service_employee)
+
+    def has_cashier_unpaid_amount(self) -> bool:
+        """收银结算页判断当前单据是否仍有欠款。"""
+        return self.open_order_main_page.has_cashier_unpaid_amount()
+
     def fill_order_remark(self, order_remark: str):
         """开卡结算页填写单据备注。"""
         self.open_order_main_page.fill_order_remark(order_remark)
+
+    def confirm_cashier_and_assert_card_item_order_detail(
+            self,
+            customer_name: str,
+            card_item_name: str,
+            order_remark: str,
+    ):
+        """收银结算页确认收银并断言卡项订单明细。"""
+        self.open_order_main_page.confirm_cashier_and_assert_card_item_order_detail(
+            customer_name, card_item_name, order_remark
+        )
 
     def confirm_cashier_and_assert_order_detail(
             self,
